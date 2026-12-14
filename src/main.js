@@ -164,9 +164,9 @@ function route() {
   }
 }
 
-// Tajné: 5 rýchlych ťuknutí na ikonku pri nadpise otvorí počítadlo „spolu“.
+// Tajné: podržanie ikonky pri nadpise (1,5 s) otvorí počítadlo „spolu“.
 function hideEgg(head) {
-  spolu.secretTap(head.querySelector('.head-ico'), spolu.open);
+  spolu.secretHold(head.querySelector('.head-ico'), spolu.open);
   return head;
 }
 

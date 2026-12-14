@@ -326,4 +326,7 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--primary)
 .spolu-hearts span { position: absolute; top: -30px; opacity: .45; animation: heart-fall 5s linear infinite; }
 @keyframes heart-fall { to { transform: translateY(340px) rotate(25deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .spolu-hearts { display: none; } .spolu-big { animation: none; } }
-.head-ico { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.head-ico.egg { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; transition: transform .2s; }
+.head-ico.egg.holding { transform: scale(1.25); transition: transform 1.5s ease-in; }
+/* žiadne priblíženie dvojitým ťuknutím kdekoľvek v appke */
+html { touch-action: manipulation; }

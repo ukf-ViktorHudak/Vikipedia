@@ -1,5 +1,5 @@
 // Easter egg: počítadlo, ako dlho sme spolu.
-// Otvorí sa 5 rýchlymi ťuknutiami na ikonku pri nadpise „Viac“.
+// Otvorí sa podržaním ikonky pri nadpise „Viac“ (1,5 s).
 // Dátum začiatku je v databáze (settings/couple), nie v kóde.
 import { h, sheet, fill, isoDate } from '../ui.js';
 import { watchSetting, saveSetting } from '../data.js';
@@ -11,14 +11,22 @@ const W = {
   d: ['deň', 'dni', 'dní'],
 };
 
-/** Pripojí k prvku „tajné“ ťukanie: 5× do 2 sekúnd. */
-export function secretTap(el, onOpen) {
-  let taps = [];
-  el.addEventListener('click', () => {
-    const now = Date.now();
-    taps = taps.filter((t) => now - t < 2000).concat(now);
-    if (taps.length >= 5) { taps = []; onOpen(); }
+/**
+ * „Tajné“ podržanie: drž prvok 1,5 s (ikonka sa pomaly nafukuje) a otvorí sa počítadlo.
+ * Podržanie namiesto ťukania – rýchle ťukanie na iPhone priblíži (zoomne) stránku.
+ */
+export function secretHold(el, onOpen, ms = 1500) {
+  let timer = null;
+  const stop = () => { clearTimeout(timer); timer = null; el.classList.remove('holding'); };
+  el.classList.add('egg');
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    stop();
+    el.classList.add('holding');
+    timer = setTimeout(() => { stop(); if (navigator.vibrate) navigator.vibrate(30); onOpen(); }, ms);
   });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop));
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
   return el;
 }
 

@@ -113,9 +113,10 @@ Plán schválený 14. 12. 2026.
 - [x] „+ Do zoznamu“ otvorí bežný formulár (kto chce vidieť, predvolene obaja)
 - [ ] Ostrá skúška s TMDB po nasadení (Viktor)
 
-## Easter egg: ako dlho sme spolu 💙 – NAPROGRAMOVANÉ, čaká na zlúčenie
+## Easter egg: ako dlho sme spolu 💙 – HOTOVÉ (PR #7), oprava spustenia čaká na zlúčenie
 Návrh schválený 14. 12. 2026.
-- [x] Skryté: v sekcii „Viac“ 5× rýchlo ťuknúť na ikonku pri nadpise
+- [x] Skryté: v sekcii „Viac“ podržať ikonku pri nadpise 1,5 s (pôvodné 5× ťuknutie na iPhone zoomovalo)
+- [x] Dvojité ťuknutie už v appke nepribližuje stránku
 - [x] Okno so srdiečkami: roky, mesiace, dni + dni celkom + najbližší míľnik (každých 100 dní alebo výročie)
 - [x] Dátum začiatku sa zadá v appke, uloží sa vo Firestore (`settings/couple`), nie v kóde; zmeniť ho môžu obaja
 - [x] Testy výpočtov (`npm run test:calc`)
