@@ -227,3 +227,46 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--primary)
 .menu-tile { background: var(--card); border-radius: var(--radius); padding: 16px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--text); font-weight: 700; box-shadow: var(--shadow); text-align: center; }
 .menu-tile.soon { opacity: .6; }
 .menu-ico { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 18px; background: var(--chip); color: var(--primary); }
+
+/* --- Fáza 2: horný pásik --- */
+.top-strip { max-width: 720px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 16px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.top-strip[hidden] { display: none; }
+.top-strip:not([hidden]) + .content { padding-top: 12px; }
+.strip-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--card); color: var(--text); box-shadow: var(--shadow); border-radius: 999px; padding: 6px 12px; font-size: 14px; text-decoration: none; max-width: 100%; }
+.strip-pill span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-pill.soon { background: var(--soon); color: var(--soon-text); box-shadow: none; font-weight: 700; }
+.strip-emoji { font-size: 18px; }
+.strong { font-weight: 700; }
+.stack-tight { display: flex; flex-direction: column; gap: 4px; }
+
+/* --- Rande --- */
+.date-counter { display: flex; align-items: center; gap: 14px; }
+.date-counter.reached { background: var(--soon); color: var(--soon-text); box-shadow: none; }
+.date-count { font-family: var(--font-head); font-size: 40px; font-weight: 700; line-height: 1; min-width: 48px; height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: var(--tab-on); color: var(--tab-on-text); padding: 0 8px; }
+.date-idea { display: flex; flex-direction: column; gap: 10px; }
+.date-main { text-align: left; border: 0; background: none; color: inherit; padding: 0; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font: inherit; }
+.pick-card { text-align: center; align-items: center; border: 2px solid var(--primary); }
+.pick-card h2 { font-size: 26px; }
+.hearts .star.on { color: var(--primary); }
+.hearts.mini .star { font-size: 20px; }
+.rate-name { min-width: 64px; color: var(--muted); }
+
+/* --- Mesačný rozhovor --- */
+.talk-intro .btn { margin-top: 4px; }
+.agreement { display: flex; flex-direction: column; gap: 8px; }
+.agreement-text { font-size: 17px; font-weight: 600; }
+.steps { display: flex; gap: 6px; justify-content: center; }
+.step-dot { width: 28px; height: 6px; border-radius: 999px; background: var(--chip); }
+.step-dot.on { background: var(--primary); }
+.talk-step { text-align: center; display: flex; flex-direction: column; gap: 8px; padding: 8px 4px; }
+.talk-emoji { font-size: 52px; }
+.talk-step h2 { font-size: 24px; }
+
+/* --- Stav dňa --- */
+.status-card { display: flex; align-items: center; gap: 14px; }
+.status-emoji { font-size: 44px; width: 64px; height: 64px; border-radius: 20px; background: var(--chip); display: flex; align-items: center; justify-content: center; flex: none; }
+.mood-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mood { border: 2px solid transparent; background: var(--chip); color: var(--text); border-radius: 16px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; font: inherit; }
+.mood.on { border-color: var(--primary); background: var(--tab-on); color: var(--tab-on-text); }
+.mood:active { transform: scale(.95); }
+.mood-emoji { font-size: 28px; }

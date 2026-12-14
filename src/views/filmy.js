@@ -1,5 +1,5 @@
 // Filmy – čo chceme vidieť, čo sme videli, kto je na rade a randomizer.
-import { h, header, sheet, segmented, confirmButton, privateToggle, empty, toast, isoDate } from '../ui.js';
+import { h, header, sheet, segmented, confirmButton, privateToggle, empty, toast, isoDate, stars } from '../ui.js';
 import { watch, add, update, remove } from '../data.js';
 import { search, details, poster } from '../tmdb.js';
 
@@ -210,16 +210,6 @@ function detailSheet(ctx, m, all) {
       h('button', { class: 'btn' }, 'Uložiť zmeny'),
       h('button', { type: 'button', class: 'btn primary big', onclick: () => { close(); watchedSheet(ctx, m, all); } }, '✓ Pozreli sme')),
     confirmButton('Zmazať zo zoznamu', () => { close(); remove('movies', m.id); }, 'btn danger')));
-}
-
-function stars(value, onSet) {
-  const box = h('div', { class: 'stars', role: 'radiogroup' });
-  const draw = (v) => box.replaceChildren(...[1, 2, 3, 4, 5].map((n) => h('button', {
-    type: 'button', class: 'star' + (n <= v ? ' on' : ''), 'aria-label': `${n} z 5`,
-    onclick: () => { draw(n); onSet(n); },
-  }, '★')));
-  draw(value);
-  return box;
 }
 
 function watchedSheet(ctx, m, all) {

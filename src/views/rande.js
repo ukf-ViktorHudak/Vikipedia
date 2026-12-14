@@ -1,0 +1,232 @@
+// Rande – zásobník nápadov, randomizer, naplánované rande a počítadlo za mesiac.
+import { h, header, sheet, segmented, confirmButton, privateToggle, empty, toast, isoDate, stars, fill } from '../ui.js';
+import { watch, add, update, remove, watchSetting, saveSetting } from '../data.js';
+
+export const PLACES = [['doma', '🏠 Doma'], ['vonku', '🌳 Vonku']];
+export const COSTS = [[0, 'Zadarmo'], [1, '€'], [2, '€€'], [3, '€€€']];
+export const LENGTHS = [['kratke', 'Krátke'], ['pol', 'Pol dňa'], ['den', 'Celý deň']];
+const MONTHS = ['január', 'február', 'marec', 'apríl', 'máj', 'jún', 'júl', 'august', 'september', 'október', 'november', 'december'];
+
+const label = (list, v) => list.find(([k]) => k === v)?.[1] || '';
+export const monthKey = (d = new Date()) => isoDate(d).slice(0, 7);
+export const monthName = (key) => { const [y, m] = key.split('-').map(Number); return `${MONTHS[m - 1]} ${y}`; };
+
+/** Nápady, ktoré vyhovujú filtrom (any = hocičo; cost = najviac toľko). Naplánované vynechá. */
+export function matching(ideas, f) {
+  return ideas.filter((i) => !i.plannedFor
+    && (f.place === 'any' || i.place === f.place)
+    && (f.cost === 'any' || (i.cost ?? 0) <= f.cost)
+    && (f.length === 'any' || i.length === f.length));
+}
+
+/** Náhodný nápad; ak sa dá, iný než ten predchádzajúci. */
+export function pickRandom(list, prevId, rnd = Math.random) {
+  const pool = list.length > 1 ? list.filter((i) => i.id !== prevId) : list;
+  return pool.length ? pool[Math.floor(rnd() * pool.length)] : null;
+}
+
+/** Počet rande v mesiacoch, napr. { '2026-12': 2 }. */
+export function countByMonth(log) {
+  const out = {};
+  for (const l of log) if (l.date) out[l.date.slice(0, 7)] = (out[l.date.slice(0, 7)] || 0) + 1;
+  return out;
+}
+
+const dateText = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d}. ${m}. ${y !== new Date().getFullYear() ? y : ''}`.trim(); };
+
+export function render(el, ctx) {
+  let ideas = [];
+  let log = [];
+  let goal = 0;
+  let tab = 'ideas';
+  let lastPick = null;
+  const filters = { place: 'any', cost: 'any', length: 'any' };
+
+  const counter = h('div');
+  const body = h('div', { class: 'stack' });
+  el.append(
+    header('rande', 'Rande', h('button', { class: 'btn primary', onclick: () => edit(ctx) }, '+ Nápad')),
+    counter,
+    segmented('tab', [['ideas', 'Nápady'], ['random', '🎲 Vyber'], ['history', 'Boli sme']], tab, (v) => { tab = v; draw(); }),
+    body);
+
+  const drawCounter = () => {
+    const n = countByMonth(log)[monthKey()] || 0;
+    const reached = goal && n >= goal;
+    fill(counter, h('div', { class: 'card date-counter' + (reached ? ' reached' : '') },
+      h('div', { class: 'date-count' }, String(n)),
+      h('div', { class: 'grow' },
+        h('div', { class: 'strong' }, 'rande tento mesiac'),
+        h('div', { class: 'small' }, goal ? (reached ? `Cieľ ${goal} splnený 🎉` : `Cieľ: ${goal} · chýba ${goal - n}`) : 'Bez cieľa')),
+      h('button', { class: 'btn small', onclick: () => goalSheet(goal) }, 'Cieľ')));
+  };
+
+  const ideaCard = (i) => h('article', { class: 'card date-idea' },
+    h('button', { class: 'date-main', type: 'button', onclick: () => edit(ctx, i) },
+      h('span', { class: 'todo-title' }, i.title, i.private ? ' 🔒' : ''),
+      i.note && h('span', { class: 'small muted' }, i.note),
+      h('span', { class: 'todo-meta' },
+        h('span', { class: 'pill' }, label(PLACES, i.place)),
+        h('span', { class: 'pill' }, label(COSTS, i.cost ?? 0)),
+        h('span', { class: 'pill' }, label(LENGTHS, i.length)),
+        i.plannedFor && h('span', { class: 'pill due' }, '📅 ', dateText(i.plannedFor)))),
+    h('div', { class: 'row' },
+      i.plannedFor
+        ? [h('button', { class: 'btn small primary', onclick: () => doneSheet(ctx, i) }, '✓ Bolo'),
+          h('button', { class: 'btn small', onclick: () => update('dates', i.id, { plannedFor: null }) }, 'Zrušiť plán')]
+        : [h('button', { class: 'btn small', onclick: () => planSheet(i) }, '📅 Naplánovať'),
+          h('button', { class: 'btn small', onclick: () => doneSheet(ctx, i) }, '✓ Bolo')]));
+
+  const drawIdeas = () => {
+    const planned = ideas.filter((i) => i.plannedFor).sort((a, b) => a.plannedFor.localeCompare(b.plannedFor));
+    const rest = ideas.filter((i) => !i.plannedFor).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    if (!ideas.length) return fill(body, empty('💡', 'Zásobník je prázdny. Pridaj prvý nápad na rande!'));
+    fill(body,
+      planned.length && h('h3', { class: 'cat-title' }, '📅 Naplánované'), planned.map(ideaCard),
+      rest.length && h('h3', { class: 'cat-title' }, `💡 Zásobník (${rest.length})`), rest.map(ideaCard));
+  };
+
+  const drawRandom = () => {
+    const chips = (key, opts) => h('div', { class: 'chips' },
+      ...[['any', 'Hocičo'], ...opts].map(([v, l]) => h('button', {
+        type: 'button', class: 'chip' + (filters[key] === v ? ' on' : ''),
+        onclick: () => { filters[key] = v; lastPick = null; draw(); },
+      }, l)));
+    const pool = matching(ideas, filters);
+    const result = h('div');
+    const roll = () => showPick(pickRandom(pool, lastPick?.id));
+    const showPick = (pick) => {
+      lastPick = pick;
+      fill(result, pick
+        ? h('div', { class: 'card pick-card stack' },
+          h('div', { class: 'small muted' }, 'Čo tak…'),
+          h('h2', {}, pick.title),
+          pick.note && h('p', { class: 'muted' }, pick.note),
+          h('div', { class: 'todo-meta' },
+            h('span', { class: 'pill' }, label(PLACES, pick.place)),
+            h('span', { class: 'pill' }, label(COSTS, pick.cost ?? 0)),
+            h('span', { class: 'pill' }, label(LENGTHS, pick.length))),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn', onclick: roll }, '🎲 Ešte raz'),
+            h('button', { class: 'btn primary', onclick: () => planSheet(pick) }, '💘 Berieme')))
+        : null);
+      result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+    fill(body,
+      h('section', { class: 'card stack' },
+        h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kde'), chips('place', PLACES)),
+        h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Najviac za'), chips('cost', COSTS)),
+        h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Ako dlho'), chips('length', LENGTHS))),
+      pool.length
+        ? h('button', { class: 'btn primary big', onclick: roll }, `🎲 Vylosuj rande (${pool.length} ${pool.length === 1 ? 'nápad' : pool.length < 5 ? 'nápady' : 'nápadov'})`)
+        : empty('🤷', 'Týmto filtrom nevyhovuje žiadny nápad.'),
+      result);
+    // Po zmene dát ponechaj zobrazený vylosovaný nápad, ak stále vyhovuje.
+    const still = lastPick && pool.find((i) => i.id === lastPick.id);
+    if (still) showPick(still); else lastPick = null;
+  };
+
+  const drawHistory = () => {
+    const byMonth = countByMonth(log);
+    const sorted = [...log].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    if (!sorted.length) return fill(body, empty('📖', 'Zatiaľ tu nič nie je. Po rande ťuknite na „✓ Bolo“.'));
+    const months = [...new Set(sorted.map((l) => l.date.slice(0, 7)))];
+    const people = [ctx.me, ctx.partner].filter(Boolean);
+    fill(body, months.map((m) => h('section', { class: 'card' },
+      h('h3', { class: 'cat-title' }, `${monthName(m)} · ${byMonth[m]}×`),
+      sorted.filter((l) => l.date.startsWith(m)).map((l) => h('div', { class: 'todo-row' },
+        h('div', { class: 'grow stack-tight' },
+          h('span', { class: 'todo-title' }, l.title),
+          h('span', { class: 'small muted' }, dateText(l.date)),
+          people.map((p) => h('div', { class: 'row small' }, h('span', { class: 'rate-name' }, p.name),
+            h('span', { class: 'hearts mini' }, stars(l.ratings?.[p.id] || 0, (n) => update('dateLog', l.id, { [`ratings.${p.id}`]: n }), '♥'))))),
+        confirmButton('✕', () => remove('dateLog', l.id)))))));
+  };
+
+  const draw = () => {
+    drawCounter();
+    if (tab === 'ideas') drawIdeas();
+    else if (tab === 'random') drawRandom();
+    else drawHistory();
+  };
+
+  const u1 = watch('dates', (v) => { ideas = v; draw(); });
+  const u2 = watch('dateLog', (v) => { log = v; drawCounter(); if (tab === 'history') drawHistory(); });
+  const u3 = watchSetting('dates', (s) => { goal = s.goal || 0; drawCounter(); });
+  return () => { u1(); u2(); u3(); };
+}
+
+function edit(ctx, i) {
+  let place = i?.place || 'doma';
+  let cost = i?.cost ?? 0;
+  let length = i?.length || 'kratke';
+  let priv = i?.private || false;
+  const title = h('input', { class: 'input', value: i?.title || '', placeholder: 'Napr. piknik pri jazere', maxlength: 100, required: true });
+  const note = h('textarea', { class: 'input', rows: 2, maxlength: 300, placeholder: 'Poznámka (nepovinné)' }, i?.note || '');
+  const canPrivate = !i || i.owner === ctx.user.uid;
+  const close = sheet(i ? 'Upraviť nápad' : 'Nový nápad na rande', h('form', {
+    class: 'stack',
+    onsubmit: async (e) => {
+      e.preventDefault();
+      const data = { title: title.value.trim(), note: note.value.trim(), place, cost, length, private: priv };
+      if (!data.title) return;
+      close();
+      if (i) await update('dates', i.id, data); else await add('dates', { ...data, plannedFor: null });
+    },
+  },
+  title, note,
+  h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kde'), segmented('place', PLACES, place, (v) => { place = v; })),
+  h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Koľko to stojí'), segmented('cost', COSTS, cost, (v) => { cost = v; })),
+  h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Ako dlho'), segmented('length', LENGTHS, length, (v) => { length = v; })),
+  canPrivate && privateToggle(priv, (v) => { priv = v; }),
+  canPrivate && h('p', { class: 'small muted' }, 'Tip: „Len pre mňa“ sa hodí na prekvapenie. Druhý nápad neuvidí.'),
+  h('button', { class: 'btn primary big' }, 'Uložiť'),
+  i && confirmButton('Zmazať nápad', () => { close(); remove('dates', i.id); }, 'btn danger')));
+  if (!i) setTimeout(() => title.focus(), 300);
+}
+
+function planSheet(i) {
+  const day = h('input', { class: 'input', type: 'date', value: i.plannedFor || isoDate(), required: true });
+  const close = sheet('Kedy pôjdeme?', h('form', {
+    class: 'stack',
+    onsubmit: async (e) => {
+      e.preventDefault();
+      if (!day.value) return;
+      close();
+      await update('dates', i.id, { plannedFor: day.value });
+      toast(`Naplánované: ${i.title}`);
+    },
+  }, h('p', {}, i.title), day, h('button', { class: 'btn primary big' }, 'Naplánovať')));
+}
+
+function doneSheet(ctx, i) {
+  const people = [ctx.me, ctx.partner].filter(Boolean);
+  const ratings = {};
+  const day = h('input', { class: 'input', type: 'date', value: i.plannedFor && i.plannedFor <= isoDate() ? i.plannedFor : isoDate(), max: isoDate(), required: true });
+  const close = sheet('Aké to bolo?', h('form', {
+    class: 'stack',
+    onsubmit: async (e) => {
+      e.preventDefault();
+      if (!day.value) return;
+      close();
+      // Záznam o rande je vždy spoločný (aj z prekvapenia – po rande už nie je tajné).
+      await add('dateLog', { ideaId: i.id, title: i.title, date: day.value, ratings, private: false });
+      await update('dates', i.id, { plannedFor: null });
+      toast('Zapísané 💘');
+    },
+  },
+  h('p', {}, i.title),
+  h('label', { class: 'field' }, h('span', { class: 'small muted' }, 'Kedy'), day),
+  ...people.map((p) => h('div', { class: 'field' }, h('span', { class: 'small muted' }, `Hodnotenie: ${p.name} (nepovinné)`),
+    h('span', { class: 'hearts' }, stars(0, (n) => { ratings[p.id] = n; }, '♥')))),
+  h('p', { class: 'small muted' }, 'Nápad zostane v zásobníku, aby sa dal zopakovať.'),
+  h('button', { class: 'btn primary big' }, 'Zapísať')));
+}
+
+function goalSheet(goal) {
+  let g = goal || 0;
+  const close = sheet('Mesačný cieľ', h('div', { class: 'stack' },
+    h('p', { class: 'muted' }, 'Koľko rande za mesiac chcete stihnúť?'),
+    segmented('goal', [[0, 'Bez cieľa'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], g, (v) => { g = v; }),
+    h('button', { class: 'btn primary big', onclick: async () => { close(); await saveSetting('dates', { goal: g }); } }, 'Uložiť')));
+}

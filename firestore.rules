@@ -65,6 +65,39 @@ service cloud.firestore {
       allow delete: if canSee(resource.data);
     }
 
+    // Fáza 2: nápady na rande, záznamy o rande, dohody z mesačného rozhovoru.
+    match /dates/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+
+    match /dateLog/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+
+    match /agreements/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+
+    // Stav dňa: každý vidí oba, meniť môže iba svoj.
+    match /status/{uid} {
+      allow read: if isMember();
+      allow write: if isMember() && uid == request.auth.uid;
+    }
+
+    // Spoločné nastavenia (napr. mesačný cieľ rande).
+    match /settings/{id} {
+      allow read, write: if isMember();
+    }
+
     // Počítadlo často kupovaných vecí (spoločné).
     match /shoppingFreq/{id} {
       allow read, write: if isMember();

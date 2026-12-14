@@ -10,10 +10,10 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 - [x] Filmy (TMDB, kto chce vidieť, hodnotenie, kto je na rade, randomizer)
 - [x] Nasadenie cez GitHub Actions na Firebase Hosting
 
-## Vzhľad – HOTOVÝ v PR #2 (čaká na zlúčenie)
+## Vzhľad – HOTOVÝ (PR #2, zlúčený 14. 12. 2026)
 - [x] Paleta „Ruža a šalvia“, písma Lora + Nunito, vlastné SVG ikonky
 
-## Fáza 2 – SCHVÁLENÁ, programovanie začne po zlúčení redizajnu farieb
+## Fáza 2 – NAPROGRAMOVANÁ (PR #3), čaká na zlúčenie
 ### Rande 💘
 - Zásobník nápadov: názov, poznámka, typ (doma / vonku), cena (zadarmo / € / €€ / €€€), dĺžka (krátke / pol dňa / celý deň), voliteľne „len pre mňa“ (prekvapenie)
 - Randomizer: vyber filtre (typ, cena, dĺžka) → appka vylosuje nápad, dá sa „ešte raz“ alebo „berieme“
@@ -33,6 +33,13 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 - Stav platí len pre dnešok, o polnoci sa vynuluje
 - Stav druhého vidno hore na úvodnej stránke (menu), aby ho človek videl hneď po otvorení
 - Bez histórie (jednoduché); dá sa doplniť neskôr
+
+### Hotové vo fáze 2
+- [x] Rande: zásobník, randomizer s filtrami, naplánovanie, „bolo“ s hodnotením ♥, počítadlo + mesačný cieľ, história
+- [x] Mesačný rozhovor: sprievodca 4 otázkami, dohody so stavom „plníme / splnené“
+- [x] Stav dňa: 8 nálad + krátka veta, platí len dnes
+- [x] Horný pásik na každej obrazovke: stav partnera + pripomienka rozhovoru
+- [x] Pravidlá Firestore pre nové časti + testy
 
 ### Technika
 - Nové kolekcie vo Firestore: `dates`, `agreements`, `status` + pravidlá rovnaké ako vo fáze 1 (prístup len vy dvaja, „len pre mňa“ chránené pravidlami)
