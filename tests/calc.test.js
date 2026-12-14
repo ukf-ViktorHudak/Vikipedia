@@ -75,3 +75,18 @@ test('spomienky: v tento deň a zmenšenie fotky', () => {
   assert.deepEqual(fitSize(4032, 3024, 1280), [1280, 960]);
   assert.deepEqual(fitSize(800, 600, 1280), [800, 600]);
 });
+
+test('spolu: roky, mesiace, dni a celkový počet dní', async () => {
+  const { together, nextMilestone, plural } = await import('../src/calc.js');
+  assert.deepEqual(together('2026-10-05', D('2026-12-14')), { years: 0, months: 2, days: 9, total: 70 });
+  assert.deepEqual(together('2026-10-05', D('2026-10-05')), { years: 0, months: 0, days: 0, total: 0 });
+  assert.deepEqual(together('2026-01-31', D('2026-03-01')), { years: 0, months: 1, days: 1, total: 29 });
+  assert.deepEqual(together('2024-12-20', D('2026-12-14')), { years: 1, months: 11, days: 24, total: 724 });
+  assert.equal(together('2027-01-01', D('2026-12-14')), null);
+  assert.equal(together('', D('2026-12-14')), null);
+  assert.deepEqual(nextMilestone('2026-10-05', D('2026-12-14')), { in: 30, label: '100 dní' });
+  assert.deepEqual(nextMilestone('2026-10-05', D('2027-09-20')), { in: 15, label: 'prvé výročie' });
+  assert.equal(plural(1, ['deň', 'dni', 'dní']), 'deň');
+  assert.equal(plural(3, ['deň', 'dni', 'dní']), 'dni');
+  assert.equal(plural(0, ['deň', 'dni', 'dní']), 'dní');
+});

@@ -137,3 +137,51 @@ export function fitSize(w, h, max) {
   const s = Math.min(1, max / Math.max(w, h));
   return [Math.round(w * s), Math.round(h * s)];
 }
+
+// ---------- Easter egg: ako dlho sme spolu ----------
+
+const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
+
+/**
+ * Koľko sme spolu: roky, mesiace, dni a dni celkom.
+ * since = 'YYYY-MM-DD'. Vráti null, ak dátum chýba alebo je v budúcnosti.
+ */
+export function together(since, today = new Date()) {
+  if (!since) return null;
+  const t = midnight(today);
+  const s = parse(since);
+  if (s > t) return null;
+  // pripočítaj k začiatku celé mesiace (31. → posledný deň kratšieho mesiaca)
+  const plus = (n) => {
+    const y = s.getFullYear() + Math.floor((s.getMonth() + n) / 12);
+    const m = (s.getMonth() + n) % 12;
+    return new Date(y, m, Math.min(s.getDate(), daysInMonth(y, m)));
+  };
+  let n = (t.getFullYear() - s.getFullYear()) * 12 + t.getMonth() - s.getMonth();
+  if (plus(n) > t) n -= 1;
+  const years = Math.floor(n / 12);
+  const months = n % 12;
+  const days = daysBetween(iso(plus(n)), iso(t));
+  return { years, months, days, total: daysBetween(since, iso(t)) };
+}
+
+/** Najbližší míľnik: každých 100 dní alebo výročie. Vráti { in: dní do neho, label }. */
+export function nextMilestone(since, today = new Date()) {
+  const tg = together(since, today);
+  if (!tg) return null;
+  const hundred = (Math.floor(tg.total / 100) + 1) * 100;
+  const s = parse(since);
+  const y = tg.years + 1;
+  const anniv = iso(new Date(s.getFullYear() + y, s.getMonth(), Math.min(s.getDate(), daysInMonth(s.getFullYear() + y, s.getMonth()))));
+  const toAnniv = daysBetween(iso(midnight(today)), anniv);
+  const toHundred = hundred - tg.total;
+  if (toAnniv <= toHundred) return { in: toAnniv, label: y === 1 ? 'prvé výročie' : `${y}. výročie` };
+  return { in: toHundred, label: `${hundred} dní` };
+}
+
+/** Slovenské tvary: plural(2, ['rok', 'roky', 'rokov']) → 'roky'. */
+export function plural(n, [one, few, many]) {
+  if (n === 1) return one;
+  if (n >= 2 && n <= 4) return few;
+  return many;
+}

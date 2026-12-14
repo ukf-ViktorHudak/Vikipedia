@@ -104,7 +104,7 @@ Jednoduché veci prvé, fotky nakoniec (najviac obmedzení).
 - [x] Horný pásik: moje povinnosti na dnes, najbližší výlet (do 30 dní), spomienka „pred rokom“
 - [x] Testy pravidiel (16) + testy výpočtov (`npm run test:calc`)
 
-## Filmy: „Objav nový“ – NAPROGRAMOVANÉ, čaká na zlúčenie
+## Filmy: „Objav nový“ – HOTOVÉ (PR #6, zlúčené 14. 12. 2026)
 Plán schválený 14. 12. 2026.
 - [x] V záložke „🎲 Vyber“ prepínač „Z nášho zoznamu“ / „✨ Objav nový“
 - [x] Objav nový: náhodný titul z celej TMDB (typ, žáner, min. hodnotenie 6–9, dĺžka, rok, voliteľne len Netflix SK)
@@ -112,6 +112,14 @@ Plán schválený 14. 12. 2026.
 - [x] Minimálny počet hlasov (filmy 300, seriály 150, dokumenty 100), aby nevyskakovali neznáme tituly
 - [x] „+ Do zoznamu“ otvorí bežný formulár (kto chce vidieť, predvolene obaja)
 - [ ] Ostrá skúška s TMDB po nasadení (Viktor)
+
+## Easter egg: ako dlho sme spolu 💙 – NAPROGRAMOVANÉ, čaká na zlúčenie
+Návrh schválený 14. 12. 2026.
+- [x] Skryté: v sekcii „Viac“ 5× rýchlo ťuknúť na ikonku pri nadpise
+- [x] Okno so srdiečkami: roky, mesiace, dni + dni celkom + najbližší míľnik (každých 100 dní alebo výročie)
+- [x] Dátum začiatku sa zadá v appke, uloží sa vo Firestore (`settings/couple`), nie v kóde; zmeniť ho môžu obaja
+- [x] Testy výpočtov (`npm run test:calc`)
+- [ ] Po nasadení zadať dátum 5. 10. 2026 v appke (Viktor alebo Vika)
 
 ## Neskôr
 Push pripomienky (iOS web push), „pridať do kalendára“ (.ics).
