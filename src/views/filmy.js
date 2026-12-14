@@ -46,7 +46,7 @@ export function render(el, ctx) {
   const turnBox = h('div');
   const body = h('div', { class: 'stack' });
   el.append(
-    header('🎬', 'Filmy', h('button', { class: 'btn primary', onclick: () => addSheet(ctx) }, '+ Pridať')),
+    header('filmy', 'Filmy', h('button', { class: 'btn primary', onclick: () => addSheet(ctx) }, '+ Pridať')),
     turnBox,
     segmented('tab', [['want', 'Chceme vidieť'], ['watched', 'Pozreté'], ['random', '🎲 Vyber']], tab, (v) => { tab = v; draw(); }),
     body,

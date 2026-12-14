@@ -30,7 +30,7 @@ export function render(el, ctx) {
   let showDone = false;
   const list = h('div', { class: 'stack' });
   el.append(
-    header('✅', 'To-do', h('button', { class: 'btn primary', onclick: () => edit(ctx) }, '+ Nová')),
+    header('todo', 'To-do', h('button', { class: 'btn primary', onclick: () => edit(ctx) }, '+ Nová')),
     segmented('f', [['all', 'Všetky'], ['mine', 'Moje']], filter, (v) => { filter = v; localStorage.setItem('todoFilter', v); draw(); }),
     list);
 
