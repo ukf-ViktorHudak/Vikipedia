@@ -1,0 +1,73 @@
+rules_version = '2';
+
+// Vikipedia – prístup majú iba dva Google účty uvedené v dokumente config/access
+// (pole "emails"). Ten dokument sa upravuje ručne vo Firebase konzole.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function isMember() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(db)/documents/config/access)
+        && request.auth.token.email in get(/databases/$(db)/documents/config/access).data.emails;
+    }
+
+    // Položka je viditeľná, ak nie je súkromná, alebo ak ju vlastním.
+    function canSee(d) {
+      return isMember() && (d.private == false || d.owner == request.auth.uid);
+    }
+
+    // Súkromná položka musí patriť tomu, kto ju zapisuje; vlastník sa nedá zmeniť.
+    function validNew(d) {
+      return d.owner == request.auth.uid && d.private is bool;
+    }
+    function validUpdate(before, after) {
+      return after.owner == before.owner
+        && after.private is bool
+        && (after.private != true || after.owner == request.auth.uid);
+    }
+
+    match /config/access {
+      allow read: if isMember();
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if isMember();
+      allow write: if isMember() && uid == request.auth.uid;
+    }
+
+    match /notes/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+
+    match /shopping/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+
+    match /todos/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+
+    match /movies/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+
+    // Počítadlo často kupovaných vecí (spoločné).
+    match /shoppingFreq/{id} {
+      allow read, write: if isMember();
+    }
+  }
+}

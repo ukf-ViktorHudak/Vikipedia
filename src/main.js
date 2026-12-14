@@ -1,0 +1,161 @@
+import './styles.css';
+import { h, toast, segmented, header } from './ui.js';
+import { login, logout, onUser, redirectResult } from './firebase.js';
+import { setUid, ensureUser, watchUsers, checkAccess, setMyName, exportAll } from './data.js';
+import { applyTheme, getTheme, setTheme } from './theme.js';
+import * as odkazy from './views/odkazy.js';
+import * as nakup from './views/nakup.js';
+import * as todo from './views/todo.js';
+import * as filmy from './views/filmy.js';
+
+applyTheme();
+
+// Všetky sekcie appky. Tie bez "view" sú označené ako „čoskoro“.
+const SECTIONS = [
+  { id: 'odkazy', label: 'Odkazy', icon: '📌', view: odkazy, nav: true },
+  { id: 'todo', label: 'To-do', icon: '✅', view: todo, nav: true },
+  { id: 'nakup', label: 'Nákup', icon: '🛒', view: nakup, nav: true },
+  { id: 'filmy', label: 'Filmy', icon: '🎬', view: filmy, nav: true },
+  { id: 'rande', label: 'Rande', icon: '💘' },
+  { id: 'rozhovor', label: 'Mesačný rozhovor', icon: '💬' },
+  { id: 'stav', label: 'Stav dňa', icon: '🌤️' },
+  { id: 'wishlist', label: 'Wishlist', icon: '🎁' },
+  { id: 'vylety', label: 'Výlety', icon: '🧳' },
+  { id: 'spomienky', label: 'Spomienky', icon: '📸' },
+  { id: 'vydavky', label: 'Výdavky', icon: '💶' },
+  { id: 'povinnosti', label: 'Povinnosti doma', icon: '🧹' },
+];
+
+const root = document.getElementById('app');
+const ctx = { user: null, people: [], me: null, partner: null };
+let cleanup = null;
+let unsubUsers = null;
+
+// Pomôcky pre „kto“ (ja / partner / obaja)
+ctx.name = (id) => (id === 'both' ? 'Obaja' : ctx.people.find((p) => p.id === id)?.name || '?');
+ctx.whoOptions = () => [
+  ...[ctx.me, ctx.partner].filter(Boolean).map((p) => [p.id, p.name]),
+  ['both', 'Obaja'],
+];
+
+function screen(...children) {
+  root.replaceChildren(h('main', { class: 'center-screen' }, ...children));
+}
+
+function loginScreen(err) {
+  screen(
+    h('div', { class: 'logo-big' }, '💞'),
+    h('h1', { class: 'brand' }, 'Vikipedia'),
+    h('p', { class: 'muted' }, 'Naša spoločná appka'),
+    h('button', { class: 'btn primary big', onclick: () => login().catch((e) => loginScreen(e)) }, 'Prihlásiť sa cez Google'),
+    err && h('p', { class: 'error' }, `Prihlásenie zlyhalo (${err.code || err.message}). Skús to znova.`),
+  );
+}
+
+function noAccessScreen(user) {
+  screen(
+    h('div', { class: 'logo-big' }, '🔐'),
+    h('h1', {}, 'Tento účet nemá prístup'),
+    h('p', { class: 'muted' }, `Prihlásený ako ${user.email}. Appka je len pre nás dvoch.`),
+    h('button', { class: 'btn', onclick: logout }, 'Odhlásiť sa'),
+  );
+}
+
+function shell() {
+  const content = h('div', { class: 'content', id: 'content' });
+  const nav = h('nav', { class: 'tabbar' },
+    ...SECTIONS.filter((s) => s.nav).map((s) => h('a', { href: `#/${s.id}`, 'data-id': s.id }, h('span', { class: 'tab-ico' }, s.icon), h('span', {}, s.label))),
+    h('a', { href: '#/viac', 'data-id': 'viac' }, h('span', { class: 'tab-ico' }, '☰'), h('span', {}, 'Viac')));
+  root.replaceChildren(h('div', { class: 'shell' }, content, nav));
+}
+
+function route() {
+  if (!ctx.user) return;
+  const id = location.hash.replace(/^#\//, '') || localStorage.getItem('lastTab') || 'odkazy';
+  if (cleanup) { cleanup(); cleanup = null; }
+  const content = document.getElementById('content');
+  if (!content) return;
+  document.querySelectorAll('.tabbar a').forEach((a) => {
+    const sec = SECTIONS.find((s) => s.id === id);
+    const active = a.dataset.id === id || (a.dataset.id === 'viac' && (!sec || !sec.nav));
+    a.classList.toggle('active', active);
+  });
+  const sec = SECTIONS.find((s) => s.id === id);
+  content.scrollTop = 0;
+  window.scrollTo(0, 0);
+  if (sec?.view) {
+    localStorage.setItem('lastTab', id);
+    content.replaceChildren();
+    cleanup = sec.view.render(content, ctx) || null;
+  } else if (sec) {
+    content.replaceChildren(header(sec.icon, sec.label), h('div', { class: 'empty' }, h('div', { class: 'empty-emoji' }, '🚧'), h('p', {}, 'Čoskoro. Na tejto sekcii sa ešte pracuje.')));
+  } else if (id === 'nastavenia') {
+    content.replaceChildren(settings());
+  } else {
+    content.replaceChildren(more());
+  }
+}
+
+function more() {
+  return h('div', {},
+    header('☰', 'Viac'),
+    h('div', { class: 'menu-grid' },
+      ...SECTIONS.map((s) => h('a', { class: 'menu-tile' + (s.view ? '' : ' soon'), href: `#/${s.id}` },
+        h('span', { class: 'menu-ico' }, s.icon), h('span', {}, s.label), !s.view && h('span', { class: 'badge' }, 'čoskoro'))),
+      h('a', { class: 'menu-tile', href: '#/nastavenia' }, h('span', { class: 'menu-ico' }, '⚙️'), h('span', {}, 'Nastavenia'))));
+}
+
+function settings() {
+  const nameInput = h('input', { class: 'input', value: ctx.me?.name || '', maxlength: 30 });
+  return h('div', { class: 'stack' },
+    header('⚙️', 'Nastavenia'),
+    h('section', { class: 'card stack' },
+      h('h3', {}, 'Vzhľad (len na tomto zariadení)'),
+      segmented('theme', [['auto', 'Podľa telefónu'], ['light', 'Svetlý'], ['dark', 'Tmavý']], getTheme(), setTheme)),
+    h('section', { class: 'card stack' },
+      h('h3', {}, 'Moje meno v appke'),
+      h('form', { class: 'row', onsubmit: async (e) => { e.preventDefault(); const v = nameInput.value.trim(); if (v) { await setMyName(v); toast('Uložené'); } } },
+        nameInput, h('button', { class: 'btn primary' }, 'Uložiť'))),
+    h('section', { class: 'card stack' },
+      h('h3', {}, 'Záloha'),
+      h('p', { class: 'muted small' }, 'Stiahne všetky dáta, ktoré vidíš, do súboru.'),
+      h('button', { class: 'btn', onclick: downloadExport }, '⬇️ Exportovať dáta')),
+    h('section', { class: 'card stack' },
+      h('p', { class: 'muted small' }, `Prihlásený ako ${ctx.user.email}`),
+      h('button', { class: 'btn danger', onclick: logout }, 'Odhlásiť sa')),
+    h('p', { class: 'muted small center' }, 'Údaje o filmoch poskytuje TMDB. Táto appka nie je schválená ani podporovaná TMDB.'));
+}
+
+async function downloadExport() {
+  const data = await exportAll();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: `vikipedia-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(a); a.click(); a.remove();
+}
+
+window.addEventListener('hashchange', route);
+
+redirectResult().then((r) => { if (r?.error) loginScreen(r.error); });
+
+onUser(async (user) => {
+  if (unsubUsers) { unsubUsers(); unsubUsers = null; }
+  if (cleanup) { cleanup(); cleanup = null; }
+  ctx.user = null;
+  if (!user) return loginScreen();
+  screen(h('div', { class: 'logo-big spin' }, '💞'));
+  let ok;
+  try { ok = await checkAccess(); } catch (e) { ok = true; } // offline: dôverujeme cache
+  if (!ok) return noAccessScreen(user);
+  setUid(user.uid);
+  ctx.user = user;
+  try { await ensureUser(user); } catch (e) { console.warn(e); }
+  shell();
+  let first = true;
+  unsubUsers = watchUsers((users) => {
+    ctx.people = users;
+    ctx.me = users.find((u) => u.id === user.uid) || { id: user.uid, name: 'Ja' };
+    ctx.partner = users.find((u) => u.id !== user.uid) || null;
+    if (first) { first = false; route(); }
+  });
+});
+

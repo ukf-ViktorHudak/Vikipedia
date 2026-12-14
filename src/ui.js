@@ -1,0 +1,93 @@
+// Malé pomôcky na tvorbu HTML bez frameworku.
+
+/** h('button', { class: 'x', onclick: fn }, 'Text', ...) */
+export function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k in el && typeof v !== 'string') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+export function toast(msg) {
+  const t = h('div', { class: 'toast' }, msg);
+  document.body.append(t);
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2500);
+}
+
+/** Tlačidlo, ktoré treba ťuknúť dvakrát (namiesto otravného potvrdzovacieho okna). */
+export function confirmButton(label, onConfirm, cls = 'icon-btn') {
+  let armed = false;
+  let timer;
+  const b = h('button', {
+    class: cls, type: 'button', 'aria-label': 'Zmazať',
+    onclick: (e) => {
+      e.stopPropagation();
+      if (armed) { clearTimeout(timer); onConfirm(); return; }
+      armed = true;
+      b.classList.add('armed');
+      b.textContent = 'Naozaj?';
+      timer = setTimeout(() => { armed = false; b.classList.remove('armed'); b.textContent = label; }, 3000);
+    },
+  }, label);
+  return b;
+}
+
+/** Spodný panel (bottom sheet) s formulárom. Vráti funkciu na zatvorenie. */
+export function sheet(title, content) {
+  const close = () => { wrap.classList.remove('open'); setTimeout(() => wrap.remove(), 250); };
+  const wrap = h('div', { class: 'sheet-wrap', onclick: (e) => { if (e.target === wrap) close(); } },
+    h('div', { class: 'sheet', role: 'dialog', 'aria-label': title },
+      h('div', { class: 'sheet-head' }, h('h2', {}, title), h('button', { class: 'icon-btn', type: 'button', onclick: close, 'aria-label': 'Zavrieť' }, '✕')),
+      content));
+  document.body.append(wrap);
+  requestAnimationFrame(() => wrap.classList.add('open'));
+  return close;
+}
+
+/** Prepínač s voľbami (segmented control). */
+export function segmented(name, options, value, onChange) {
+  const box = h('div', { class: 'seg', role: 'radiogroup' });
+  const draw = (val) => {
+    box.replaceChildren(...options.map(([v, label]) => h('button', {
+      type: 'button', role: 'radio', 'aria-checked': String(v === val), class: v === val ? 'on' : '',
+      onclick: () => { draw(v); onChange(v); },
+    }, label)));
+  };
+  draw(value);
+  return box;
+}
+
+export function privateToggle(checked, onChange) {
+  return h('label', { class: 'switch-row' },
+    h('input', { type: 'checkbox', checked, onchange: (e) => onChange(e.target.checked) }),
+    h('span', { class: 'switch' }),
+    h('span', {}, '🔒 Len pre mňa'));
+}
+
+export const empty = (emoji, text) => h('div', { class: 'empty' }, h('div', { class: 'empty-emoji' }, emoji), h('p', {}, text));
+
+export function header(icon, title, ...extra) {
+  return h('header', { class: 'page-head' }, h('h1', {}, h('span', { class: 'head-ico' }, icon), ' ', title), ...extra);
+}
+
+/** Dátum ako 'YYYY-MM-DD' v miestnom čase. */
+export function isoDate(d = new Date()) {
+  const z = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+}
+
+/** Nahradí obsah prvku; null/false položky preskočí. */
+export function fill(el, ...children) {
+  el.replaceChildren(...children.flat(Infinity).filter((c) => c != null && c !== false));
+}

@@ -1,0 +1,98 @@
+import {
+  collection, doc, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, setDoc, getDoc,
+  serverTimestamp, increment, writeBatch, getDocs,
+} from 'firebase/firestore';
+import { db } from './firebase.js';
+
+let uid = null;
+export const setUid = (u) => { uid = u; };
+
+/**
+ * Sleduje kolekciu: spoločné položky + moje (aj súkromné).
+ * Druhého súkromné položky sa sem nikdy nedostanú – nepustia ich pravidlá Firestore.
+ */
+export function watch(col, cb) {
+  const shared = new Map();
+  const mine = new Map();
+  const emit = () => {
+    const all = new Map([...shared, ...mine]);
+    cb([...all.values()]);
+  };
+  const toMap = (snap, map) => {
+    map.clear();
+    snap.forEach((d) => map.set(d.id, { id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
+    emit();
+  };
+  const onErr = (e) => console.error(`[${col}]`, e);
+  const u1 = onSnapshot(query(collection(db, col), where('private', '==', false)), (s) => toMap(s, shared), onErr);
+  const u2 = onSnapshot(query(collection(db, col), where('owner', '==', uid)), (s) => toMap(s, mine), onErr);
+  return () => { u1(); u2(); };
+}
+
+export function add(col, data) {
+  return addDoc(collection(db, col), {
+    private: false,
+    ...data,
+    owner: uid,
+    createdAt: serverTimestamp(),
+  });
+}
+
+export const update = (col, id, data) => updateDoc(doc(db, col, id), data);
+export const remove = (col, id) => deleteDoc(doc(db, col, id));
+
+export async function removeMany(col, ids) {
+  const b = writeBatch(db);
+  ids.forEach((id) => b.delete(doc(db, col, id)));
+  await b.commit();
+}
+
+// --- Používatelia ---
+export function watchUsers(cb) {
+  return onSnapshot(collection(db, 'users'), (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))));
+}
+export async function ensureUser(user) {
+  const ref = doc(db, 'users', user.uid);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) {
+    const first = (user.displayName || user.email || '').split(/[ @]/)[0];
+    await setDoc(ref, { name: first, email: user.email });
+  }
+}
+export const setMyName = (name) => setDoc(doc(db, 'users', uid), { name }, { merge: true });
+
+/** Overí, či je účet na zozname povolených (config/access). */
+export async function checkAccess() {
+  try {
+    await getDoc(doc(db, 'config', 'access'));
+    return true;
+  } catch (e) {
+    if (e.code === 'permission-denied') return false;
+    throw e;
+  }
+}
+
+// --- Často kupované ---
+const freqId = (name) => name.trim().toLowerCase().replace(/[\/\s]+/g, '-').slice(0, 100);
+export function bumpFreq(name, category) {
+  return setDoc(doc(db, 'shoppingFreq', freqId(name)),
+    { name: name.trim(), category, count: increment(1) }, { merge: true });
+}
+export function watchFreq(cb) {
+  return onSnapshot(collection(db, 'shoppingFreq'), (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))));
+}
+export const removeFreq = (id) => deleteDoc(doc(db, 'shoppingFreq', id));
+
+// --- Export všetkých dát, ktoré vidím ---
+export async function exportAll() {
+  const out = {};
+  for (const col of ['notes', 'shopping', 'todos', 'movies']) {
+    const a = await getDocs(query(collection(db, col), where('private', '==', false)));
+    const b = await getDocs(query(collection(db, col), where('owner', '==', uid)));
+    const m = new Map();
+    [...a.docs, ...b.docs].forEach((d) => m.set(d.id, { id: d.id, ...d.data() }));
+    out[col] = [...m.values()];
+  }
+  out.shoppingFreq = (await getDocs(collection(db, 'shoppingFreq'))).docs.map((d) => ({ id: d.id, ...d.data() }));
+  return out;
+}
