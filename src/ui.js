@@ -1,4 +1,5 @@
 // Malé pomôcky na tvorbu HTML bez frameworku.
+import { icon, hasIcon } from './icons.js';
 
 /** h('button', { class: 'x', onclick: fn }, 'Text', ...) */
 export function h(tag, props = {}, ...children) {
@@ -77,8 +78,8 @@ export function privateToggle(checked, onChange) {
 
 export const empty = (emoji, text) => h('div', { class: 'empty' }, h('div', { class: 'empty-emoji' }, emoji), h('p', {}, text));
 
-export function header(icon, title, ...extra) {
-  return h('header', { class: 'page-head' }, h('h1', {}, h('span', { class: 'head-ico' }, icon), ' ', title), ...extra);
+export function header(ico, title, ...extra) {
+  return h('header', { class: 'page-head' }, h('h1', {}, h('span', { class: 'head-ico' }, hasIcon(ico) ? icon(ico, 22) : ico), title), ...extra);
 }
 
 /** Dátum ako 'YYYY-MM-DD' v miestnom čase. */

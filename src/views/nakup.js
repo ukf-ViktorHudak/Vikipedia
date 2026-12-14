@@ -58,7 +58,7 @@ export function render(el, ctx) {
 
   const chips = h('div', { class: 'chips' });
   const list = h('div', { class: 'stack' });
-  el.append(header('🛒', 'Nákup'), form, chips, list);
+  el.append(header('nakup', 'Nákup'), form, chips, list);
 
   const draw = () => {
     const open = new Set(items.filter((i) => !i.checked).map((i) => i.name.toLowerCase()));
