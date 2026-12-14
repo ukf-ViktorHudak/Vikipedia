@@ -1,0 +1,44 @@
+# Vikipedia – plán a stav
+
+Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore + Google prihlásenie), Firebase Hosting.
+
+## Fáza 1 – HOTOVÁ (14. 12. 2026)
+- [x] Kostra appky, menu so všetkými sekciami („čoskoro“), svetlý/tmavý režim
+- [x] Odkazy (lístky na chladničke)
+- [x] Nákupný zoznam (kategórie, rýchle pridanie častých vecí)
+- [x] To-do (termín, kto, zvýraznenie blížiacich sa a zmeškaných)
+- [x] Filmy (TMDB, kto chce vidieť, hodnotenie, kto je na rade, randomizer)
+- [x] Nasadenie cez GitHub Actions na Firebase Hosting
+
+## Fáza 2 – NÁVRH, čaká na schválenie
+### Rande 💘
+- Zásobník nápadov: názov, poznámka, typ (doma / vonku), cena (zadarmo / € / €€ / €€€), dĺžka (krátke / pol dňa / celý deň), voliteľne „len pre mňa“ (prekvapenie)
+- Randomizer: vyber filtre (typ, cena, dĺžka) → appka vylosuje nápad, dá sa „ešte raz“ alebo „berieme“
+- „Berieme“ → nápad dostane dátum; po rande ho označíte „bolo“ (+ voliteľne hodnotenie ❤️ 1–5)
+- Nápad po rande zostáva v zásobníku (dá sa zopakovať) alebo sa dá vymazať
+- Počítadlo: „Tento mesiac: 2 rande“ + voliteľný mesačný cieľ (napr. 2), história po mesiacoch
+
+### Mesačný rozhovor 💬
+- Jeden rozhovor = jeden mesiac (napr. „December 2026“)
+- 4 pevné kroky po sebe: Čo si cením → Čo ma trápi → Čo skúsime zmeniť → Jedna dohoda
+- Každý píše svoje odpovede zvlášť (spôsob zobrazenia – viď otvorená otázka)
+- Posledný krok: spoločne zapíšete jednu dohodu
+- Zoznam všetkých dohôd (najnovšie hore), dohodu môžete označiť „plníme“ / „splnené“
+- Pripomienka v appke: ak tento mesiac rozhovor ešte nebol, na úvodnej stránke sa ukáže lístok
+
+### Stav dňa 🌤️
+- Každý si nastaví emoji nálady (napr. 😄 🙂 😐 😴 😔 😤 🤒) + voliteľne krátku vetu („som unavený, dnes radšej doma“)
+- Stav platí len pre dnešok, o polnoci sa vynuluje
+- Stav druhého vidno hore na úvodnej stránke (menu), aby ho človek videl hneď po otvorení
+- Bez histórie (jednoduché); dá sa doplniť neskôr
+
+### Technika
+- Nové kolekcie vo Firestore: `dates`, `talks`, `agreements`, `status` + pravidlá rovnaké ako vo fáze 1 (prístup len vy dvaja, „len pre mňa“ chránené pravidlami)
+- Všetko zadarmo v rámci Spark plánu, nič nové netreba zapínať
+- Nové obrazovky používajú existujúce farebné premenné, takže sa prispôsobia novej palete
+
+## Fáza 3 – neskôr
+Wishlist (skrytý pred druhým), výlety + balenie + odpočet, spomienky s fotkou (overiť Firebase Storage zadarmo), spoločné výdavky, rotácia povinností doma.
+
+## Neskôr
+Push pripomienky (iOS web push), „pridať do kalendára“ (.ics).
