@@ -9,6 +9,10 @@ import * as odkazy from './views/odkazy.js';
 import * as nakup from './views/nakup.js';
 import * as todo from './views/todo.js';
 import * as filmy from './views/filmy.js';
+import * as rande from './views/rande.js';
+import * as rozhovor from './views/rozhovor.js';
+import * as stav from './views/stav.js';
+import { watch, watchStatuses } from './data.js';
 
 applyTheme();
 
@@ -18,9 +22,9 @@ const SECTIONS = [
   { id: 'todo', label: 'To-do', view: todo, nav: true },
   { id: 'nakup', label: 'Nákup', view: nakup, nav: true },
   { id: 'filmy', label: 'Filmy', view: filmy, nav: true },
-  { id: 'rande', label: 'Rande' },
-  { id: 'rozhovor', label: 'Mesačný rozhovor' },
-  { id: 'stav', label: 'Stav dňa' },
+  { id: 'rande', label: 'Rande', view: rande },
+  { id: 'rozhovor', label: 'Mesačný rozhovor', view: rozhovor },
+  { id: 'stav', label: 'Stav dňa', view: stav },
   { id: 'wishlist', label: 'Wishlist' },
   { id: 'vylety', label: 'Výlety' },
   { id: 'spomienky', label: 'Spomienky' },
@@ -63,12 +67,38 @@ function noAccessScreen(user) {
   );
 }
 
+// Horný pásik: dnešný stav partnera a pripomienka mesačného rozhovoru.
+const strip = { statuses: [], agreements: null, el: null, unsub: [] };
+function drawStrip() {
+  if (!strip.el) return;
+  const theirs = ctx.partner && strip.statuses.find((s) => s.id === ctx.partner.id);
+  const items = [];
+  if (stav.isToday(theirs)) {
+    items.push(h('a', { class: 'strip-pill', href: '#/stav' }, h('span', { class: 'strip-emoji' }, theirs.emoji),
+      h('span', {}, h('b', {}, ctx.partner.name), ': ', theirs.text || stav.label(theirs.emoji))));
+  }
+  if (strip.agreements && !rozhovor.hasAgreement(strip.agreements)) {
+    items.push(h('a', { class: 'strip-pill soon', href: '#/rozhovor' }, '💬 Mesačný rozhovor vás ešte čaká'));
+  }
+  strip.el.replaceChildren(...items);
+  strip.el.hidden = !items.length;
+}
+function startStrip() {
+  strip.unsub.forEach((u) => u());
+  strip.unsub = [
+    watchStatuses((v) => { strip.statuses = v; drawStrip(); }),
+    watch('agreements', (v) => { strip.agreements = v; drawStrip(); }),
+  ];
+}
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && drawStrip());
+
 function shell() {
+  strip.el = h('div', { class: 'top-strip', hidden: true });
   const content = h('div', { class: 'content', id: 'content' });
   const nav = h('nav', { class: 'tabbar' },
     ...SECTIONS.filter((s) => s.nav).map((s) => h('a', { href: `#/${s.id}`, 'data-id': s.id }, h('span', { class: 'tab-ico' }, icon(s.id)), h('span', {}, s.label))),
     h('a', { href: '#/viac', 'data-id': 'viac' }, h('span', { class: 'tab-ico' }, icon('viac')), h('span', {}, 'Viac')));
-  root.replaceChildren(h('div', { class: 'shell' }, content, nav));
+  root.replaceChildren(h('div', { class: 'shell' }, strip.el, content, nav));
 }
 
 function route() {
@@ -142,6 +172,7 @@ redirectResult().then((r) => { if (r?.error) loginScreen(r.error); });
 onUser(async (user) => {
   if (unsubUsers) { unsubUsers(); unsubUsers = null; }
   if (cleanup) { cleanup(); cleanup = null; }
+  strip.unsub.forEach((u) => u()); strip.unsub = []; strip.el = null;
   ctx.user = null;
   if (!user) return loginScreen();
   screen(h('div', { class: 'logo-big spin' }, '💞'));
@@ -157,7 +188,8 @@ onUser(async (user) => {
     ctx.people = users;
     ctx.me = users.find((u) => u.id === user.uid) || { id: user.uid, name: 'Ja' };
     ctx.partner = users.find((u) => u.id !== user.uid) || null;
-    if (first) { first = false; route(); }
+    if (first) { first = false; route(); startStrip(); }
+    drawStrip();
   });
 });
 

@@ -72,3 +72,29 @@ test('config/access sa nedá meniť z appky', async () => {
   await assertSucceeds(getDoc(doc(db(A), 'config/access')));
   await assertFails(setDoc(doc(db(A), 'config/access'), { emails: [X.email] }));
 });
+
+test('fáza 2: prekvapenie na rande vidí iba autor', async () => {
+  await assertSucceeds(setDoc(doc(db(A), 'dates/prekvapko'), { title: 'večera', owner: A.uid, private: true }));
+  await assertFails(getDoc(doc(db(B), 'dates/prekvapko')));
+  await assertSucceeds(getDocs(query(collection(db(B), 'dates'), where('private', '==', false))));
+});
+
+test('fáza 2: záznamy o rande a dohody sú spoločné', async () => {
+  await assertSucceeds(setDoc(doc(db(A), 'dateLog/l1'), { title: 'kino', date: '2026-12-14', owner: A.uid, private: false, ratings: {} }));
+  await assertSucceeds(updateDoc(doc(db(B), 'dateLog/l1'), { 'ratings.vika': 5 }));
+  await assertSucceeds(setDoc(doc(db(B), 'agreements/d1'), { text: 'nedeľa', month: '2026-12', owner: B.uid, private: false }));
+  await assertSucceeds(updateDoc(doc(db(A), 'agreements/d1'), { state: 'done' }));
+  await assertFails(getDoc(doc(db(X), 'agreements/d1')));
+});
+
+test('fáza 2: stav dňa môže meniť iba jeho majiteľ', async () => {
+  await assertSucceeds(setDoc(doc(db(A), 'status/viktor'), { emoji: '🙂', date: '2026-12-14' }));
+  await assertSucceeds(getDoc(doc(db(B), 'status/viktor')));
+  await assertFails(setDoc(doc(db(B), 'status/viktor'), { emoji: '😤', date: '2026-12-14' }));
+  await assertFails(getDoc(doc(db(X), 'status/viktor')));
+});
+
+test('fáza 2: nastavenia môžu meniť obaja, cudzí nie', async () => {
+  await assertSucceeds(setDoc(doc(db(B), 'settings/dates'), { goal: 2 }));
+  await assertFails(setDoc(doc(db(X), 'settings/dates'), { goal: 9 }));
+});

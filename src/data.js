@@ -83,10 +83,24 @@ export function watchFreq(cb) {
 }
 export const removeFreq = (id) => deleteDoc(doc(db, 'shoppingFreq', id));
 
+// --- Stav dňa (jeden dokument na človeka) ---
+export function watchStatuses(cb) {
+  return onSnapshot(collection(db, 'status'), (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+    (e) => console.error('[status]', e));
+}
+export const setMyStatus = (data) => setDoc(doc(db, 'status', uid), { ...data, updatedAt: serverTimestamp() });
+export const clearMyStatus = () => deleteDoc(doc(db, 'status', uid));
+
+// --- Spoločné nastavenia (napr. mesačný cieľ rande) ---
+export function watchSetting(id, cb) {
+  return onSnapshot(doc(db, 'settings', id), (d) => cb(d.exists() ? d.data() : {}), (e) => console.error('[settings]', e));
+}
+export const saveSetting = (id, data) => setDoc(doc(db, 'settings', id), data, { merge: true });
+
 // --- Export všetkých dát, ktoré vidím ---
 export async function exportAll() {
   const out = {};
-  for (const col of ['notes', 'shopping', 'todos', 'movies']) {
+  for (const col of ['notes', 'shopping', 'todos', 'movies', 'dates', 'dateLog', 'agreements']) {
     const a = await getDocs(query(collection(db, col), where('private', '==', false)));
     const b = await getDocs(query(collection(db, col), where('owner', '==', uid)));
     const m = new Map();
@@ -94,5 +108,7 @@ export async function exportAll() {
     out[col] = [...m.values()];
   }
   out.shoppingFreq = (await getDocs(collection(db, 'shoppingFreq'))).docs.map((d) => ({ id: d.id, ...d.data() }));
+  out.status = (await getDocs(collection(db, 'status'))).docs.map((d) => ({ id: d.id, ...d.data() }));
+  out.settings = (await getDocs(collection(db, 'settings'))).docs.map((d) => ({ id: d.id, ...d.data() }));
   return out;
 }

@@ -92,3 +92,14 @@ export function isoDate(d = new Date()) {
 export function fill(el, ...children) {
   el.replaceChildren(...children.flat(Infinity).filter((c) => c != null && c !== false));
 }
+
+/** Hodnotenie 1–5 hviezdičkami (symbol sa dá zmeniť, napr. na srdiečka). */
+export function stars(value, onSet, symbol = '★') {
+  const box = h('div', { class: 'stars', role: 'radiogroup' });
+  const draw = (v) => box.replaceChildren(...[1, 2, 3, 4, 5].map((n) => h('button', {
+    type: 'button', class: 'star' + (n <= v ? ' on' : ''), 'aria-label': `${n} z 5`,
+    onclick: () => { draw(n); onSet(n); },
+  }, symbol)));
+  draw(value);
+  return box;
+}
