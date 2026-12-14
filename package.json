@@ -12,6 +12,7 @@
     "test:calc": "node --test tests/calc.test.js tests/discover.test.js"
   },
   "dependencies": {
+    "@fontsource/caveat": "^5.3.1",
     "@fontsource/inter": "^5.3.2",
     "@fontsource/outfit": "^5.3.1",
     "firebase": "^13.5.0"
