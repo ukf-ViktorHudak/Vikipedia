@@ -12,3 +12,6 @@ import '@fontsource/outfit/latin-600.css';
 import '@fontsource/outfit/latin-ext-600.css';
 import '@fontsource/outfit/latin-800.css';
 import '@fontsource/outfit/latin-ext-800.css';
+// Rukopisné písmo pre lístky v Odkazoch.
+import '@fontsource/caveat/latin-600.css';
+import '@fontsource/caveat/latin-ext-600.css';

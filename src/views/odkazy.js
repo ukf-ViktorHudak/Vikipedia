@@ -2,7 +2,29 @@
 import { h, header, sheet, confirmButton, privateToggle, empty } from '../ui.js';
 import { watch, add, update, remove } from '../data.js';
 
-const COLORS = ['yellow', 'pink', 'mint', 'sky', 'lilac'];
+// Farby papierikov. Každý lístok dostane farbu automaticky podľa svojho ID
+// (stále rovnakú), a dva lístky vedľa seba nikdy nemajú rovnakú farbu.
+export const COLORS = ['yellow', 'orange', 'lime', 'mint', 'sky', 'blue'];
+
+export function hash(str) {
+  let x = 0;
+  for (const ch of String(str)) x = (x * 31 + ch.codePointAt(0)) >>> 0;
+  return x;
+}
+
+/** Farby pre zoradený zoznam lístkov: podľa ID, ale nikdy rovnaká ako susedná. */
+export function noteColors(ids) {
+  const out = [];
+  ids.forEach((id, i) => {
+    let c = hash(id) % COLORS.length;
+    while (i > 0 && c === out[i - 1]) c = (c + 1) % COLORS.length;
+    out.push(c);
+  });
+  return out.map((c) => COLORS[c]);
+}
+
+/** Mierne náklonenie lístka (-3° až 3°), stále rovnaké pre ten istý lístok. */
+export const tilt = (id) => ((hash(id + 't') % 61) - 30) / 10;
 
 export function render(el, ctx) {
   const list = h('div', { class: 'notes-grid' });
@@ -13,8 +35,9 @@ export function render(el, ctx) {
   return watch('notes', (notes) => {
     notes.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     if (!notes.length) return list.replaceChildren(empty('🧲', 'Chladnička je prázdna. Nechaj odkaz!'));
-    list.replaceChildren(...notes.map((n) => h('article', {
-      class: `note note-${n.color || 'yellow'}`, onclick: () => edit(ctx, n),
+    const colors = noteColors(notes.map((n) => n.id));
+    list.replaceChildren(...notes.map((n, i) => h('article', {
+      class: `note note-${colors[i]}`, style: `--tilt: ${tilt(n.id)}deg`, onclick: () => edit(ctx, n),
     },
       h('p', { class: 'note-text' }, n.text),
       h('footer', {},
@@ -24,26 +47,19 @@ export function render(el, ctx) {
 }
 
 function edit(ctx, note) {
-  let color = note?.color || COLORS[Math.floor(Math.random() * COLORS.length)];
   let priv = note?.private || false;
   const text = h('textarea', { class: 'input', rows: 4, maxlength: 500, placeholder: 'Napíš odkaz…', required: true }, note?.text || '');
-  const swatches = h('div', { class: 'swatches' });
-  const drawSw = () => swatches.replaceChildren(...COLORS.map((c) => h('button', {
-    type: 'button', class: `swatch note-${c}` + (c === color ? ' on' : ''), 'aria-label': c,
-    onclick: () => { color = c; drawSw(); },
-  })));
-  drawSw();
   const canPrivate = !note || note.owner === ctx.user.uid;
   const close = sheet(note ? 'Upraviť odkaz' : 'Nový odkaz', h('form', {
     class: 'stack',
     onsubmit: async (e) => {
       e.preventDefault();
-      const data = { text: text.value.trim(), color, private: priv };
+      const data = { text: text.value.trim(), private: priv };
       if (!data.text) return;
       close();
       if (note) await update('notes', note.id, data); else await add('notes', data);
     },
-  }, text, swatches, canPrivate && privateToggle(priv, (v) => { priv = v; }),
+  }, text, canPrivate && privateToggle(priv, (v) => { priv = v; }),
   h('button', { class: 'btn primary big' }, 'Uložiť')));
   setTimeout(() => text.focus(), 300);
 }
