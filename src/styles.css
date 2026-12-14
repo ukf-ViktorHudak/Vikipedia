@@ -1,51 +1,52 @@
-/* Vikipedia – paleta „Ruža a šalvia“. Všetky farby sú v premenných nižšie. */
+/* Vikipedia – paleta „Grafit a obloha“. Všetky farby sú v premenných nižšie. */
 :root {
-  --bg: #fbf5f2;
+  --bg: #eef0f3;
   --card: #ffffff;
-  --text: #3a2a2e;
-  --muted: #76626a;
-  --line: #f0e4e0;
-  --chip: #f4e8e5;
-  --primary: #c8455b;
-  --primary-2: #c8455b;
+  --text: #1d1f23;
+  --muted: #575b62;
+  --line: #dde0e5;
+  --chip: #e2e5ea;
+  --primary: #2f3136;
+  --primary-2: #2f3136;
   --primary-text: #ffffff;
-  --accent: #6e9e7a;
-  --danger: #c8455b;
-  --overdue: #fbdde0;
-  --overdue-text: #9b2338;
-  --soon: #ddeedf;
-  --soon-text: #2f5e3b;
-  --tab-on: #fbdde0;
-  --tab-on-text: #9b2338;
-  --note-yellow: #fbe7b5; --note-pink: #f7cfd5; --note-mint: #cfe6d2; --note-sky: #d5e3f0; --note-lilac: #e6d6ec;
-  --note-text: #3a2a2e;
+  --accent: #3d82c4;
+  --danger: #d0402b;
+  --overdue: #2f3136;
+  --overdue-text: #e2f58f;
+  --soon: #d9e6f2;
+  --soon-text: #1f4466;
+  --tab-on: #bfddf7;
+  --tab-on-text: #1f4466;
+  /* Názvy farieb lístkov ostávajú (sú uložené v dátach), mení sa len odtieň. */
+  --note-yellow: #fff0b3; --note-pink: #e5f4a6; --note-mint: #cdefe0; --note-sky: #bfddf7; --note-lilac: #d9dcf5;
+  --note-text: #1d1f23;
   --radius: 20px;
-  --shadow: 0 2px 12px rgba(90, 40, 50, .07);
-  --font: "Nunito", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-head: "Lora", Georgia, serif;
+  --shadow: 0 2px 12px rgba(20, 30, 45, .07);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Outfit", "Inter", system-ui, sans-serif;
   font-family: var(--font);
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --bg: #1c1517;
-  --card: #2a2023;
-  --text: #f8eeef;
-  --muted: #b9a5a8;
-  --line: #3a2c30;
-  --chip: #33272a;
-  --primary: #f08a9a;
-  --primary-2: #f08a9a;
-  --primary-text: #2a1418;
-  --accent: #8db596;
-  --danger: #f08a9a;
-  --overdue: #4e2530;
-  --overdue-text: #ffb3bf;
-  --soon: #22382a;
-  --soon-text: #b5ddbe;
-  --tab-on: #f08a9a;
-  --tab-on-text: #2a1418;
-  --note-text: #3a2a2e;
-  --shadow: 0 2px 12px rgba(0, 0, 0, .3);
+  --bg: #141619;
+  --card: #212429;
+  --text: #eef0f3;
+  --muted: #a0a6ae;
+  --line: #30343a;
+  --chip: #2a2e34;
+  --primary: #8ec1f0;
+  --primary-2: #8ec1f0;
+  --primary-text: #10202f;
+  --accent: #8ec1f0;
+  --danger: #ff6b57;
+  --overdue: #c4e326;
+  --overdue-text: #1d1f23;
+  --soon: #1f3347;
+  --soon-text: #bfddf7;
+  --tab-on: #8ec1f0;
+  --tab-on-text: #10202f;
+  --note-text: #1d1f23;
+  --shadow: 0 2px 12px rgba(0, 0, 0, .35);
   color-scheme: dark;
 }
 
@@ -53,7 +54,7 @@
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body { min-height: 100dvh; font-size: 16px; line-height: 1.4; }
 button, input, select, textarea { font: inherit; color: inherit; }
-h1, h2, h3 { margin: 0; font-family: var(--font-head); font-weight: 700; }
+h1, h2, h3 { margin: 0; font-family: var(--font-head); font-weight: 800; }
 p { margin: 0; }
 
 .shell { min-height: 100dvh; }
@@ -202,7 +203,7 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--primary)
 .card-soon { background: var(--soon); color: var(--soon-text); box-shadow: none; }
 .card-overdue .todo-row, .card-soon .todo-row { border-top-color: color-mix(in srgb, currentColor 18%, transparent); }
 .card-overdue .todo-title, .card-soon .todo-title { color: inherit; }
-.card-overdue .pill, .card-soon .pill { background: color-mix(in srgb, var(--card) 55%, transparent); color: inherit; }
+.card-overdue .pill, .card-soon .pill { background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; }
 
 /* Filmy */
 .turn { display: flex; align-items: center; gap: 12px; background: var(--soon); color: var(--soon-text); box-shadow: none; }
