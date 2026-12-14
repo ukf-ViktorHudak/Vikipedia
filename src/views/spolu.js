@@ -27,7 +27,7 @@ export function open() {
   const hearts = h('div', { class: 'spolu-hearts', 'aria-hidden': 'true' },
     ...Array.from({ length: 14 }, (_, i) => h('span', {
       style: { left: `${(i * 7.3 + 3) % 96}%`, animationDelay: `${(i * 0.37) % 3}s`, fontSize: `${14 + (i * 5) % 14}px` },
-    }, i % 3 ? '💗' : '💞')));
+    }, i % 3 ? '🩵' : '💙')));
   let editing = false;
   let since = null;
 
@@ -52,10 +52,10 @@ export function open() {
     const text = parts.length ? parts.join(', ').replace(/, ([^,]*)$/, ' a $1') : 'odo dneška';
     const ms = nextMilestone(since);
     fill(body, hearts,
-      h('div', { class: 'spolu-big' }, '💞'),
+      h('div', { class: 'spolu-big' }, '💙'),
       h('p', { class: 'center' }, 'Spolu ste už'),
       h('p', { class: 'spolu-text center' }, text),
-      h('p', { class: 'spolu-total center' }, `${tg.total} ${plural(tg.total, W.d)} 💗`),
+      h('p', { class: 'spolu-total center' }, `${tg.total} ${plural(tg.total, W.d)} 🩵`),
       ms && h('p', { class: 'muted small center' },
         ms.in === 0 ? `Dnes je ${ms.label}! 🎉` : `O ${ms.in} ${plural(ms.in, W.d)} oslávite ${ms.label}.`),
       h('button', { class: 'btn small', type: 'button', onclick: () => { editing = true; draw(); } }, 'Zmeniť dátum'));
