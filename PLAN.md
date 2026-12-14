@@ -10,6 +10,9 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 - [x] Filmy (TMDB, kto chce vidieť, hodnotenie, kto je na rade, randomizer)
 - [x] Nasadenie cez GitHub Actions na Firebase Hosting
 
+## Vzhľad – HOTOVÝ v PR #2 (čaká na zlúčenie)
+- [x] Paleta „Ruža a šalvia“, písma Lora + Nunito, vlastné SVG ikonky
+
 ## Fáza 2 – SCHVÁLENÁ, programovanie začne po zlúčení redizajnu farieb
 ### Rande 💘
 - Zásobník nápadov: názov, poznámka, typ (doma / vonku), cena (zadarmo / € / €€ / €€€), dĺžka (krátke / pol dňa / celý deň), voliteľne „len pre mňa“ (prekvapenie)
