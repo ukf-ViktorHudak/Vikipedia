@@ -1,5 +1,6 @@
 // Vyhľadávanie filmov a seriálov cez TMDB (po slovensky).
 import { TMDB_API_KEY } from './config.js';
+import { pickMedia, discoverParams, randomPick } from './discover.js';
 
 const BASE = 'https://api.themoviedb.org/3';
 export const poster = (path, size = 'w185') => (path ? `https://image.tmdb.org/t/p/${size}${path}` : null);
@@ -38,5 +39,32 @@ export async function details(media, id) {
     seasons: d.number_of_seasons || null,
     overview: d.overview || '',
     type: d.genres?.some((g) => g.id === DOCUMENTARY) ? 'dokument' : media === 'tv' ? 'serial' : 'film',
+  };
+}
+
+/** Náhodný tip z celej TMDB podľa filtrov (režim „Objav nový“). */
+export async function discover(f, exclude) {
+  const media = pickMedia(f);
+  const params = discoverParams(f, media);
+  const fetchPage = async (page) => {
+    const d = await get(`/discover/${media}`, { ...params, page: String(page) });
+    return { ...d, results: (d.results || []).map((r) => ({ ...r, media })) };
+  };
+  const { item: r, total } = await randomPick(fetchPage, exclude);
+  if (!r) return { item: null, total };
+  return {
+    total,
+    item: {
+      tmdbId: r.id,
+      media,
+      title: r.title || r.name,
+      originalTitle: r.original_title || r.original_name,
+      year: (r.release_date || r.first_air_date || '').slice(0, 4),
+      poster: r.poster_path || null,
+      vote: r.vote_average ? Math.round(r.vote_average * 10) / 10 : null,
+      votes: r.vote_count || 0,
+      overview: r.overview || '',
+      type: r.genre_ids?.includes(DOCUMENTARY) ? 'dokument' : media === 'tv' ? 'serial' : 'film',
+    },
   };
 }

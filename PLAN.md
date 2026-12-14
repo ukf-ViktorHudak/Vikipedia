@@ -104,5 +104,14 @@ Jednoduché veci prvé, fotky nakoniec (najviac obmedzení).
 - [x] Horný pásik: moje povinnosti na dnes, najbližší výlet (do 30 dní), spomienka „pred rokom“
 - [x] Testy pravidiel (16) + testy výpočtov (`npm run test:calc`)
 
+## Filmy: „Objav nový“ – NAPROGRAMOVANÉ, čaká na zlúčenie
+Plán schválený 14. 12. 2026.
+- [x] V záložke „🎲 Vyber“ prepínač „Z nášho zoznamu“ / „✨ Objav nový“
+- [x] Objav nový: náhodný titul z celej TMDB (typ, žáner, min. hodnotenie 6–9, dĺžka, rok, voliteľne len Netflix SK)
+- [x] Neponúkne, čo už máte v zozname / pozreté, ani to isté dvakrát za sebou
+- [x] Minimálny počet hlasov (filmy 300, seriály 150, dokumenty 100), aby nevyskakovali neznáme tituly
+- [x] „+ Do zoznamu“ otvorí bežný formulár (kto chce vidieť, predvolene obaja)
+- [ ] Ostrá skúška s TMDB po nasadení (Viktor)
+
 ## Neskôr
 Push pripomienky (iOS web push), „pridať do kalendára“ (.ics).

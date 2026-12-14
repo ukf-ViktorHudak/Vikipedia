@@ -1,7 +1,8 @@
 // Filmy – čo chceme vidieť, čo sme videli, kto je na rade a randomizer.
 import { h, header, sheet, segmented, confirmButton, privateToggle, empty, toast, isoDate, stars } from '../ui.js';
 import { watch, add, update, remove } from '../data.js';
-import { search, details, poster } from '../tmdb.js';
+import { search, details, poster, discover } from '../tmdb.js';
+import { GENRES, RATINGS, YEARS, keyOf } from '../discover.js';
 
 export const TYPES = [['film', 'Film'], ['serial', 'Seriál'], ['dokument', 'Dokument']];
 export const MOODS = ['😌 Na oddych', '😂 Na smiech', '😱 Napínavé', '💕 Romantické', '🤔 Na premýšľanie', '👻 Strašidelné'];
@@ -52,7 +53,8 @@ export function render(el, ctx) {
     body,
     h('p', { class: 'muted small center tmdb-note' }, 'Údaje a plagáty: TMDB'));
 
-  const filters = { type: 'any', genre: 'any', len: 'any', mood: 'any', turnOnly: false };
+  const filters = { type: 'any', genre: 'any', len: 'any', mood: 'any', turnOnly: false, mode: 'ours' };
+  const disc = { type: 'film', genre: 'any', rating: '7', len: 'any', year: 'any', netflix: false, last: null, shown: new Set() };
 
   const draw = () => {
     const turn = whoseTurn(movies, [ctx.me, ctx.partner].filter(Boolean));
@@ -70,7 +72,9 @@ export function render(el, ctx) {
       const w = movies.filter((m) => m.status === 'watched').sort((a, b) => (b.watchedAt || '').localeCompare(a.watchedAt || ''));
       body.replaceChildren(...(w.length ? w.map((m) => card(ctx, m, movies)) : [empty('📼', 'Zatiaľ ste nič nepozreli.')]));
     } else {
-      body.replaceChildren(randomizer(ctx, movies, filters, turn));
+      body.replaceChildren(
+        segmented('rmode', [['ours', 'Z nášho zoznamu'], ['new', '✨ Objav nový']], filters.mode, (v) => { filters.mode = v; draw(); }),
+        filters.mode === 'new' ? discoverer(ctx, movies, disc) : randomizer(ctx, movies, filters, turn));
     }
   };
 
@@ -268,5 +272,75 @@ function randomizer(ctx, movies, f, turn) {
         h('span', { class: 'switch' }),
         h('span', {}, `Len to, čo chce ${ctx.name(turn)} (je na rade)`)),
       h('button', { class: 'btn primary big', onclick: pick }, '🎲 Vyber nám niečo!')),
+    result);
+}
+
+// Režim „Objav nový“: náhodný tip z celej TMDB, ktorý ešte nemáte v zozname.
+function discoverer(ctx, movies, d) {
+  const result = h('div');
+  const sel = (key, opts) => h('select', { class: 'input select', onchange: (e) => { d[key] = e.target.value; } },
+    ...opts.map(([v, l]) => h('option', { value: v, selected: d[key] === v }, l)));
+  const mine = new Set(movies.filter((m) => m.tmdbId && m.media).map((m) => keyOf(m.media, m.tmdbId)));
+
+  const show = () => {
+    const x = d.last;
+    if (!x) return;
+    const inList = mine.has(keyOf(x.media, x.tmdbId));
+    result.replaceChildren(h('div', { class: 'stack pop' },
+      h('p', { class: 'small muted center' }, `Vybrané z ${x.total.toLocaleString('sk-SK')} titulov`),
+      h('article', { class: 'movie card discover-card' },
+        x.poster ? h('img', { class: 'poster', src: poster(x.poster, 'w342'), alt: '' }) : h('div', { class: 'poster ph' }, '🎬'),
+        h('div', { class: 'movie-info' },
+          h('strong', {}, x.title),
+          x.originalTitle && x.originalTitle !== x.title && h('div', { class: 'small muted' }, x.originalTitle),
+          h('div', { class: 'small muted' }, [typeLabel(x.type), x.year, x.runtime && `${x.runtime} min${x.type === 'serial' ? '/diel' : ''}`].filter(Boolean).join(' · ')),
+          x.genres?.length ? h('div', { class: 'small muted' }, x.genres.slice(0, 3).join(', ')) : null,
+          h('div', { class: 'pills' }, x.vote && h('span', { class: 'pill' }, `⭐ ${String(x.vote).replace('.', ',')} / 10`), h('span', { class: 'pill' }, `${x.votes.toLocaleString('sk-SK')} hlasov`)))),
+      x.overview && h('p', { class: 'small overview' }, x.overview),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn grow', onclick: pick }, '🎲 Iný'),
+        inList
+          ? h('button', { class: 'btn primary grow', disabled: true }, '✓ Je v zozname')
+          : h('button', { class: 'btn primary grow', onclick: () => formSheet(ctx, x) }, '+ Do zoznamu'))));
+  };
+
+  const pick = async () => {
+    result.replaceChildren(h('p', { class: 'muted small center' }, '🎲 Hľadám…'));
+    const exclude = new Set([...mine, ...d.shown]);
+    try {
+      const { item, total } = await discover(d, exclude);
+      if (!item) {
+        d.last = null;
+        return result.replaceChildren(empty('🤷', total ? 'Všetky nájdené tituly už poznáte. Skús iné filtre.' : 'Nič sa nenašlo. Skús znížiť hodnotenie alebo zmeniť filtre.'));
+      }
+      d.shown.add(keyOf(item.media, item.tmdbId));
+      d.last = { ...item, total };
+      show();
+      try {
+        const info = await details(item.media, item.tmdbId);
+        if (d.last?.tmdbId !== item.tmdbId) return;
+        Object.assign(d.last, { runtime: info.runtime, genres: info.genres, overview: info.overview || item.overview });
+        show();
+      } catch { /* podrobnosti nie sú nutné */ }
+    } catch {
+      result.replaceChildren(h('p', { class: 'error small center' }, 'TMDB teraz neodpovedá (si offline?). Skús to o chvíľu.'));
+    }
+  };
+
+  show();
+  return h('div', { class: 'stack' },
+    h('section', { class: 'card stack' },
+      h('div', { class: 'grid2' },
+        sel('type', [['any', 'Film aj seriál'], ...TYPES]),
+        sel('genre', [['any', 'Akýkoľvek žáner'], ...GENRES.map(([n]) => [n, n])]),
+        sel('rating', RATINGS.map((r) => [r, r === 'any' ? 'Akékoľvek hodnotenie' : `⭐ aspoň ${r.replace('.', ',')}`])),
+        sel('len', LENGTHS),
+        sel('year', YEARS)),
+      h('label', { class: 'switch-row' },
+        h('input', { type: 'checkbox', checked: d.netflix, onchange: (e) => { d.netflix = e.target.checked; } }),
+        h('span', { class: 'switch' }),
+        h('span', {}, 'Len to, čo je na Netflixe (SK)')),
+      h('button', { class: 'btn primary big', onclick: pick }, '✨ Nájdi nám niečo nové!'),
+      h('p', { class: 'small muted' }, 'Hodnotenie je priemer hlasov používateľov TMDB (nie IMDb ani ČSFD). Neznáme tituly s malým počtom hlasov sa neponúkajú. Čo už máte v zozname alebo ste videli, sa neponúkne.')),
     result);
 }
