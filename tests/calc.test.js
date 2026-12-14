@@ -1,0 +1,77 @@
+// Testy výpočtov fázy 3. Spúšťa: node --test tests/calc.test.js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  addDays, choreDone, choreWho, money, parseMoney, owedFor, balance, monthlyTotals,
+  tripState, countdown, nextTrip, onThisDay, yearsAgo, fitSize,
+} from '../src/calc.js';
+
+const D = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 15); };
+
+test('povinnosť: po hotovo je na rade druhý a termín sa posunie', () => {
+  const c = { every: 7, mode: 'rotate', turn: 'viktor' };
+  const n = choreDone(c, 'viktor', ['viktor', 'vika'], D('2026-12-14'));
+  assert.equal(n.turn, 'vika');
+  assert.equal(n.due, '2026-12-21');
+  assert.deepEqual(n.last, { by: 'viktor', date: '2026-12-14' });
+  // keď to urobí ten, kto nebol na rade, na rade je zase ten druhý
+  assert.equal(choreDone(c, 'vika', ['viktor', 'vika'], D('2026-12-14')).turn, 'viktor');
+  // pevne určený človek sa nemení
+  assert.equal(choreDone({ every: 1, mode: 'vika' }, 'vika', ['viktor', 'vika'], D('2026-12-31')).turn, undefined);
+  assert.equal(choreDone({ every: 1, mode: 'vika' }, 'vika', [], D('2026-12-31')).due, '2027-01-01');
+  assert.equal(choreWho({ mode: 'rotate', turn: 'vika' }), 'vika');
+  assert.equal(choreWho({ mode: 'both' }), 'both');
+});
+
+test('peniaze: formát a čítanie sumy', () => {
+  assert.equal(money(1234), '12,34 €');
+  assert.equal(money(123456789), '1 234 567,89 €');
+  assert.equal(money(-50), '−0,50 €');
+  assert.equal(parseMoney('12,5'), 1250);
+  assert.equal(parseMoney('12.50 €'), 1250);
+  assert.equal(parseMoney('0'), null);
+  assert.equal(parseMoney('abc'), null);
+  assert.equal(parseMoney('1,999'), null);
+});
+
+test('výdavky: delenie a bilancia', () => {
+  assert.equal(owedFor(1001, 'half'), 501);
+  assert.equal(owedFor(1000, 'other'), 1000);
+  assert.equal(owedFor(1000, 'self'), 0);
+  assert.equal(owedFor(1000, 'custom', 300), 300);
+  assert.equal(owedFor(1000, 'custom', 5000), 1000);
+  const ex = [
+    { paidBy: 'viktor', amount: 4000, owed: 2000, date: '2026-12-01', category: 'jedlo' },
+    { paidBy: 'vika', amount: 1000, owed: 500, date: '2026-12-02', category: 'zabava' },
+  ];
+  assert.equal(balance(ex, 'viktor'), 1500);
+  assert.equal(balance(ex, 'vika'), -1500);
+  // vyrovnanie: Vika zaplatí 15 €
+  ex.push({ kind: 'settle', paidBy: 'vika', amount: 1500, owed: 1500, date: '2026-12-03' });
+  assert.equal(balance(ex, 'viktor'), 0);
+  const t = monthlyTotals(ex);
+  assert.equal(t['2026-12'].total, 5000); // vyrovnanie sa do míňania nepočíta
+  assert.equal(t['2026-12'].cats.jedlo, 4000);
+});
+
+test('výlety: stav a odpočet', () => {
+  const t = { from: '2026-12-26', to: '2026-12-28' };
+  assert.equal(tripState(t, D('2026-12-14')), 'upcoming');
+  assert.equal(countdown(t, D('2026-12-14')), 'ešte 12 dní');
+  assert.equal(countdown(t, D('2026-12-23')), 'ešte 3 dni');
+  assert.equal(countdown(t, D('2026-12-25')), 'zajtra!');
+  assert.equal(tripState(t, D('2026-12-27')), 'now');
+  assert.equal(tripState(t, D('2026-12-29')), 'past');
+  assert.equal(tripState({ from: '2026-12-14' }, D('2026-12-14')), 'now');
+  const n = nextTrip([{ id: 'a', from: '2026-01-01' }, { id: 'b', from: '2027-02-01' }, { id: 'c', from: '2026-12-20' }], D('2026-12-14'));
+  assert.equal(n.id, 'c');
+});
+
+test('spomienky: v tento deň a zmenšenie fotky', () => {
+  const m = [{ date: '2025-12-14', title: 'a' }, { date: '2026-12-14', title: 'dnes' }, { date: '2023-12-14', title: 'b' }, { date: '2025-12-15' }];
+  assert.deepEqual(onThisDay(m, D('2026-12-14')).map((x) => x.title), ['a', 'b']);
+  assert.equal(yearsAgo('2025-12-14', D('2026-12-14')), 'Pred rokom');
+  assert.equal(yearsAgo('2023-12-14', D('2026-12-14')), 'Pred 3 rokmi');
+  assert.deepEqual(fitSize(4032, 3024, 1280), [1280, 960]);
+  assert.deepEqual(fitSize(800, 600, 1280), [800, 600]);
+});

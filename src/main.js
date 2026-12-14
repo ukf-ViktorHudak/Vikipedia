@@ -12,7 +12,14 @@ import * as filmy from './views/filmy.js';
 import * as rande from './views/rande.js';
 import * as rozhovor from './views/rozhovor.js';
 import * as stav from './views/stav.js';
-import { watch, watchStatuses } from './data.js';
+import * as povinnosti from './views/povinnosti.js';
+import * as vydavky from './views/vydavky.js';
+import * as vylety from './views/vylety.js';
+import * as wishlist from './views/wishlist.js';
+import * as spomienky from './views/spomienky.js';
+import { watch, watchStatuses, watchWhere } from './data.js';
+import { nextTrip, countdown, choreWho, onThisDay, yearsAgo } from './calc.js';
+import { isoDate } from './ui.js';
 
 applyTheme();
 
@@ -25,11 +32,11 @@ const SECTIONS = [
   { id: 'rande', label: 'Rande', view: rande },
   { id: 'rozhovor', label: 'Mesačný rozhovor', view: rozhovor },
   { id: 'stav', label: 'Stav dňa', view: stav },
-  { id: 'wishlist', label: 'Wishlist' },
-  { id: 'vylety', label: 'Výlety' },
-  { id: 'spomienky', label: 'Spomienky' },
-  { id: 'vydavky', label: 'Výdavky' },
-  { id: 'povinnosti', label: 'Povinnosti doma' },
+  { id: 'wishlist', view: wishlist, label: 'Wishlist' },
+  { id: 'vylety', view: vylety, label: 'Výlety' },
+  { id: 'spomienky', view: spomienky, label: 'Spomienky' },
+  { id: 'vydavky', view: vydavky, label: 'Výdavky' },
+  { id: 'povinnosti', view: povinnosti, label: 'Povinnosti doma' },
 ];
 
 const root = document.getElementById('app');
@@ -67,8 +74,9 @@ function noAccessScreen(user) {
   );
 }
 
-// Horný pásik: dnešný stav partnera a pripomienka mesačného rozhovoru.
-const strip = { statuses: [], agreements: null, el: null, unsub: [] };
+// Horný pásik: dnešný stav partnera, pripomienka rozhovoru, najbližší výlet,
+// moje povinnosti na dnes a spomienka „v tento deň“.
+const strip = { statuses: [], agreements: null, trips: [], chores: [], memories: [], day: null, el: null, unsub: [] };
 function drawStrip() {
   if (!strip.el) return;
   const theirs = ctx.partner && strip.statuses.find((s) => s.id === ctx.partner.id);
@@ -80,6 +88,19 @@ function drawStrip() {
   if (strip.agreements && !rozhovor.hasAgreement(strip.agreements)) {
     items.push(h('a', { class: 'strip-pill soon', href: '#/rozhovor' }, '💬 Mesačný rozhovor vás ešte čaká'));
   }
+  const today = isoDate();
+  const myChores = strip.chores.filter((c) => c.due && c.due <= today && [ctx.user?.uid, 'both'].includes(choreWho(c)));
+  if (myChores.length) {
+    items.push(h('a', { class: 'strip-pill', href: '#/povinnosti' }, '🧹', h('span', {},
+      myChores.length === 1 ? `Na rade si: ${myChores[0].title}` : `Na rade si: ${myChores.length} povinnosti`)));
+  }
+  const trip = nextTrip(strip.trips);
+  if (trip) {
+    const days = Math.round((new Date(trip.from) - new Date(today)) / 86400000);
+    if (days <= 30) items.push(h('a', { class: 'strip-pill', href: '#/vylety' }, '✈️', h('span', {}, `${trip.title}: ${countdown(trip)}`)));
+  }
+  const memory = onThisDay(strip.memories)[0];
+  if (memory) items.push(h('a', { class: 'strip-pill', href: '#/spomienky' }, '🕰️', h('span', {}, `${yearsAgo(memory.date)}: ${memory.title}`)));
   strip.el.replaceChildren(...items);
   strip.el.hidden = !items.length;
 }
@@ -88,9 +109,23 @@ function startStrip() {
   strip.unsub = [
     watchStatuses((v) => { strip.statuses = v; drawStrip(); }),
     watch('agreements', (v) => { strip.agreements = v; drawStrip(); }),
+    watch('trips', (v) => { strip.trips = v; drawStrip(); }),
+    watch('chores', (v) => { strip.chores = v; drawStrip(); }),
   ];
+  watchMemoriesToday();
 }
-document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && drawStrip());
+// Spomienky sa načítajú len z dnešného dňa (nie všetky s fotkami) – po polnoci sa dotaz obnoví.
+let unsubMem = null;
+function watchMemoriesToday() {
+  if (unsubMem) unsubMem();
+  strip.day = isoDate();
+  unsubMem = watchWhere('memories', 'md', strip.day.slice(5), (v) => { strip.memories = v; drawStrip(); });
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !strip.el) return;
+  if (strip.day !== isoDate()) watchMemoriesToday();
+  drawStrip();
+});
 
 function shell() {
   strip.el = h('div', { class: 'top-strip', hidden: true });
@@ -173,6 +208,7 @@ onUser(async (user) => {
   if (unsubUsers) { unsubUsers(); unsubUsers = null; }
   if (cleanup) { cleanup(); cleanup = null; }
   strip.unsub.forEach((u) => u()); strip.unsub = []; strip.el = null;
+  if (unsubMem) { unsubMem(); unsubMem = null; }
   ctx.user = null;
   if (!user) return loginScreen();
   screen(h('div', { class: 'logo-big spin' }, '💞'));

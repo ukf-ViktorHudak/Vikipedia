@@ -98,3 +98,42 @@ test('fáza 2: nastavenia môžu meniť obaja, cudzí nie', async () => {
   await assertSucceeds(setDoc(doc(db(B), 'settings/dates'), { goal: 2 }));
   await assertFails(setDoc(doc(db(X), 'settings/dates'), { goal: 9 }));
 });
+
+test('fáza 3: tajné darčeky vidí iba autor (ani dotazom)', async () => {
+  await assertSucceeds(setDoc(doc(db(A), 'gifts/g1'), { title: 'náušnice', owner: A.uid, private: true, wishId: 'w1' }));
+  await assertSucceeds(getDoc(doc(db(A), 'gifts/g1')));
+  await assertSucceeds(getDocs(query(collection(db(A), 'gifts'), where('owner', '==', A.uid))));
+  await assertFails(getDoc(doc(db(B), 'gifts/g1')));
+  await assertFails(getDocs(query(collection(db(B), 'gifts'), where('owner', '==', A.uid))));
+  await assertFails(getDocs(query(collection(db(B), 'gifts'), where('private', '==', true))));
+  await assertFails(updateDoc(doc(db(B), 'gifts/g1'), { title: 'x' }));
+  await assertFails(deleteDoc(doc(db(B), 'gifts/g1')));
+  await assertFails(getDoc(doc(db(X), 'gifts/g1')));
+});
+
+test('fáza 3: darček nemôže byť verejný ani cudzí', async () => {
+  await assertFails(setDoc(doc(db(A), 'gifts/g2'), { title: 'x', owner: A.uid, private: false }));
+  await assertFails(setDoc(doc(db(A), 'gifts/g3'), { title: 'x', owner: B.uid, private: true }));
+  await assertSucceeds(setDoc(doc(db(A), 'gifts/g4'), { title: 'x', owner: A.uid, private: true }));
+  await assertFails(updateDoc(doc(db(A), 'gifts/g4'), { private: false }));
+  await assertSucceeds(updateDoc(doc(db(A), 'gifts/g4'), { bought: true }));
+});
+
+test('fáza 3: želania vidia obaja, meniť ich môže iba majiteľ', async () => {
+  await assertSucceeds(setDoc(doc(db(B), 'wishes/w1'), { title: 'kniha', owner: B.uid, private: false }));
+  await assertSucceeds(getDoc(doc(db(A), 'wishes/w1')));
+  await assertFails(updateDoc(doc(db(A), 'wishes/w1'), { received: true }));
+  await assertFails(deleteDoc(doc(db(A), 'wishes/w1')));
+  await assertSucceeds(updateDoc(doc(db(B), 'wishes/w1'), { received: true }));
+  await assertFails(getDoc(doc(db(X), 'wishes/w1')));
+});
+
+test('fáza 3: povinnosti, výdavky, výlety a spomienky sú spoločné', async () => {
+  for (const col of ['chores', 'choreLog', 'expenses', 'trips', 'packing', 'memories', 'memoryPhotos']) {
+    await assertSucceeds(setDoc(doc(db(A), `${col}/x`), { owner: A.uid, private: false }));
+    await assertSucceeds(updateDoc(doc(db(B), `${col}/x`), { zmena: 1 }));
+    await assertSucceeds(getDocs(query(collection(db(B), col), where('private', '==', false))));
+    await assertFails(getDoc(doc(db(X), `${col}/x`)));
+  }
+  await assertSucceeds(getDocs(query(collection(db(B), 'memories'), where('private', '==', false), where('md', '==', '12-14'))));
+});

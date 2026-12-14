@@ -29,6 +29,33 @@ export function watch(col, cb) {
   return () => { u1(); u2(); };
 }
 
+/** Sleduje iba moje položky (napr. tajné darčeky). */
+export function watchMine(col, cb) {
+  return onSnapshot(query(collection(db, col), where('owner', '==', uid)),
+    (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))),
+    (e) => console.error(`[${col}]`, e));
+}
+
+/** Sleduje spoločné položky, kde pole == hodnota (napr. spomienky z dnešného dňa). */
+export function watchWhere(col, field, value, cb) {
+  return onSnapshot(query(collection(db, col), where('private', '==', false), where(field, '==', value)),
+    (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+    (e) => console.error(`[${col}]`, e));
+}
+
+export async function getOne(col, id) {
+  const s = await getDoc(doc(db, col, id));
+  return s.exists() ? { id: s.id, ...s.data() } : null;
+}
+
+/** Nové ID vopred (keď treba prepojiť viac dokumentov). */
+export const newId = (col) => doc(collection(db, col)).id;
+
+/** Uloží dokument s vopred daným ID. */
+export function put(col, id, data) {
+  return setDoc(doc(db, col, id), { private: false, ...data, owner: uid, createdAt: serverTimestamp() });
+}
+
 export function add(col, data) {
   return addDoc(collection(db, col), {
     private: false,
@@ -100,15 +127,20 @@ export const saveSetting = (id, data) => setDoc(doc(db, 'settings', id), data, {
 // --- Export všetkých dát, ktoré vidím ---
 export async function exportAll() {
   const out = {};
-  for (const col of ['notes', 'shopping', 'todos', 'movies', 'dates', 'dateLog', 'agreements']) {
-    const a = await getDocs(query(collection(db, col), where('private', '==', false)));
-    const b = await getDocs(query(collection(db, col), where('owner', '==', uid)));
+  const cols = ['notes', 'shopping', 'todos', 'movies', 'dates', 'dateLog', 'agreements',
+    'chores', 'choreLog', 'expenses', 'trips', 'packing', 'wishes', 'gifts', 'memories'];
+  for (const col of cols) {
     const m = new Map();
-    [...a.docs, ...b.docs].forEach((d) => m.set(d.id, { id: d.id, ...d.data() }));
+    const qs = col === 'gifts' ? [where('owner', '==', uid)] : [where('private', '==', false), where('owner', '==', uid)];
+    for (const w of qs) {
+      const snap = await getDocs(query(collection(db, col), w));
+      snap.docs.forEach((d) => m.set(d.id, { id: d.id, ...d.data() }));
+    }
     out[col] = [...m.values()];
   }
   out.shoppingFreq = (await getDocs(collection(db, 'shoppingFreq'))).docs.map((d) => ({ id: d.id, ...d.data() }));
   out.status = (await getDocs(collection(db, 'status'))).docs.map((d) => ({ id: d.id, ...d.data() }));
   out.settings = (await getDocs(collection(db, 'settings'))).docs.map((d) => ({ id: d.id, ...d.data() }));
+  // Fotky v plnej veľkosti sa do zálohy nedávajú (súbor by bol obrovský); náhľady sú v memories.
   return out;
 }

@@ -103,3 +103,14 @@ export function stars(value, onSet, symbol = '★') {
   draw(value);
   return box;
 }
+
+/** Výber jednej možnosti ako „čipy“ (zalomia sa na viac riadkov, keď je možností veľa). */
+export function choice(options, value, onChange) {
+  const box = h('div', { class: 'chips', role: 'radiogroup' });
+  const draw = (val) => box.replaceChildren(...options.map(([v, label]) => h('button', {
+    type: 'button', role: 'radio', 'aria-checked': String(v === val), class: 'chip' + (v === val ? ' on' : ''),
+    onclick: () => { draw(v); onChange(v); },
+  }, label)));
+  draw(value);
+  return box;
+}

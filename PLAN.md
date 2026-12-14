@@ -46,7 +46,8 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 - Všetko zadarmo v rámci Spark plánu, nič nové netreba zapínať
 - Nové obrazovky používajú existujúce farebné premenné, takže sa prispôsobia novej palete
 
-## Fáza 3 – PLÁN (čaká na schválenie)
+## Fáza 3 – NAPROGRAMOVANÁ (PR #4), čaká na zlúčenie
+Plán schválený 14. 12. 2026. Všetkých 5 častí je v jednom PR, aby stačilo zlúčiť raz.
 
 Poradie: 1) Povinnosti doma, 2) Výdavky, 3) Výlety, 4) Wishlist, 5) Spomienky.
 Jednoduché veci prvé, fotky nakoniec (najviac obmedzení).
@@ -93,7 +94,15 @@ Jednoduché veci prvé, fotky nakoniec (najviac obmedzení).
 - Nové kolekcie: `chores`, `expenses`, `trips`, `packing`, `wishes`, `gifts`, `memories`, `memoryPhotos`
 - Pravidlá Firestore ako doteraz + `gifts` vždy súkromné (číta iba autor), testy pravidiel
 - Všetko v rámci Spark plánu, nič nové netreba zapínať vo Firebase
-- Naprogramujem po častiach, každá časť = jeden PR na schválenie
+
+### Hotové vo fáze 3
+- [x] Povinnosti doma: interval, striedanie / pevne / spolu, „Hotovo“ posunie termín a prehodí, kto je na rade, počet za mesiac
+- [x] Výdavky: napoly / celé za druhého / len pre seba / inak, bilancia, vyrovnanie, prehľad po mesiacoch a kategóriách
+- [x] Výlety: odpočet, balenie (kto čo balí), základný zoznam (šablóna)
+- [x] Wishlist: moje želania (vidí aj partner, meniť ich môžem iba ja), tajné darčeky (pravidlá: iba autor)
+- [x] Spomienky: až 3 fotky zmenšené vo Firestore, časová os po rokoch, „V tento deň“
+- [x] Horný pásik: moje povinnosti na dnes, najbližší výlet (do 30 dní), spomienka „pred rokom“
+- [x] Testy pravidiel (16) + testy výpočtov (`npm run test:calc`)
 
 ## Neskôr
 Push pripomienky (iOS web push), „pridať do kalendára“ (.ics).
