@@ -1,4 +1,6 @@
+import './fonts.js';
 import './styles.css';
+import { icon } from './icons.js';
 import { h, toast, segmented, header } from './ui.js';
 import { login, logout, onUser, redirectResult } from './firebase.js';
 import { setUid, ensureUser, watchUsers, checkAccess, setMyName, exportAll } from './data.js';
@@ -12,18 +14,18 @@ applyTheme();
 
 // Všetky sekcie appky. Tie bez "view" sú označené ako „čoskoro“.
 const SECTIONS = [
-  { id: 'odkazy', label: 'Odkazy', icon: '📌', view: odkazy, nav: true },
-  { id: 'todo', label: 'To-do', icon: '✅', view: todo, nav: true },
-  { id: 'nakup', label: 'Nákup', icon: '🛒', view: nakup, nav: true },
-  { id: 'filmy', label: 'Filmy', icon: '🎬', view: filmy, nav: true },
-  { id: 'rande', label: 'Rande', icon: '💘' },
-  { id: 'rozhovor', label: 'Mesačný rozhovor', icon: '💬' },
-  { id: 'stav', label: 'Stav dňa', icon: '🌤️' },
-  { id: 'wishlist', label: 'Wishlist', icon: '🎁' },
-  { id: 'vylety', label: 'Výlety', icon: '🧳' },
-  { id: 'spomienky', label: 'Spomienky', icon: '📸' },
-  { id: 'vydavky', label: 'Výdavky', icon: '💶' },
-  { id: 'povinnosti', label: 'Povinnosti doma', icon: '🧹' },
+  { id: 'odkazy', label: 'Odkazy', view: odkazy, nav: true },
+  { id: 'todo', label: 'To-do', view: todo, nav: true },
+  { id: 'nakup', label: 'Nákup', view: nakup, nav: true },
+  { id: 'filmy', label: 'Filmy', view: filmy, nav: true },
+  { id: 'rande', label: 'Rande' },
+  { id: 'rozhovor', label: 'Mesačný rozhovor' },
+  { id: 'stav', label: 'Stav dňa' },
+  { id: 'wishlist', label: 'Wishlist' },
+  { id: 'vylety', label: 'Výlety' },
+  { id: 'spomienky', label: 'Spomienky' },
+  { id: 'vydavky', label: 'Výdavky' },
+  { id: 'povinnosti', label: 'Povinnosti doma' },
 ];
 
 const root = document.getElementById('app');
@@ -64,8 +66,8 @@ function noAccessScreen(user) {
 function shell() {
   const content = h('div', { class: 'content', id: 'content' });
   const nav = h('nav', { class: 'tabbar' },
-    ...SECTIONS.filter((s) => s.nav).map((s) => h('a', { href: `#/${s.id}`, 'data-id': s.id }, h('span', { class: 'tab-ico' }, s.icon), h('span', {}, s.label))),
-    h('a', { href: '#/viac', 'data-id': 'viac' }, h('span', { class: 'tab-ico' }, '☰'), h('span', {}, 'Viac')));
+    ...SECTIONS.filter((s) => s.nav).map((s) => h('a', { href: `#/${s.id}`, 'data-id': s.id }, h('span', { class: 'tab-ico' }, icon(s.id)), h('span', {}, s.label))),
+    h('a', { href: '#/viac', 'data-id': 'viac' }, h('span', { class: 'tab-ico' }, icon('viac')), h('span', {}, 'Viac')));
   root.replaceChildren(h('div', { class: 'shell' }, content, nav));
 }
 
@@ -88,7 +90,7 @@ function route() {
     content.replaceChildren();
     cleanup = sec.view.render(content, ctx) || null;
   } else if (sec) {
-    content.replaceChildren(header(sec.icon, sec.label), h('div', { class: 'empty' }, h('div', { class: 'empty-emoji' }, '🚧'), h('p', {}, 'Čoskoro. Na tejto sekcii sa ešte pracuje.')));
+    content.replaceChildren(header(sec.id, sec.label), h('div', { class: 'empty' }, h('div', { class: 'empty-emoji' }, '🚧'), h('p', {}, 'Čoskoro. Na tejto sekcii sa ešte pracuje.')));
   } else if (id === 'nastavenia') {
     content.replaceChildren(settings());
   } else {
@@ -98,17 +100,17 @@ function route() {
 
 function more() {
   return h('div', {},
-    header('☰', 'Viac'),
+    header('viac', 'Viac'),
     h('div', { class: 'menu-grid' },
       ...SECTIONS.map((s) => h('a', { class: 'menu-tile' + (s.view ? '' : ' soon'), href: `#/${s.id}` },
-        h('span', { class: 'menu-ico' }, s.icon), h('span', {}, s.label), !s.view && h('span', { class: 'badge' }, 'čoskoro'))),
-      h('a', { class: 'menu-tile', href: '#/nastavenia' }, h('span', { class: 'menu-ico' }, '⚙️'), h('span', {}, 'Nastavenia'))));
+        h('span', { class: 'menu-ico' }, icon(s.id, 28)), h('span', {}, s.label), !s.view && h('span', { class: 'badge' }, 'čoskoro'))),
+      h('a', { class: 'menu-tile', href: '#/nastavenia' }, h('span', { class: 'menu-ico' }, icon('nastavenia', 28)), h('span', {}, 'Nastavenia'))));
 }
 
 function settings() {
   const nameInput = h('input', { class: 'input', value: ctx.me?.name || '', maxlength: 30 });
   return h('div', { class: 'stack' },
-    header('⚙️', 'Nastavenia'),
+    header('nastavenia', 'Nastavenia'),
     h('section', { class: 'card stack' },
       h('h3', {}, 'Vzhľad (len na tomto zariadení)'),
       segmented('theme', [['auto', 'Podľa telefónu'], ['light', 'Svetlý'], ['dark', 'Tmavý']], getTheme(), setTheme)),

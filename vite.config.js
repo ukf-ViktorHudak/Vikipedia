@@ -13,8 +13,8 @@ export default defineConfig({
         lang: 'sk',
         start_url: '/',
         display: 'standalone',
-        background_color: '#fff6f0',
-        theme_color: '#fff6f0',
+        background_color: '#fbf5f2',
+        theme_color: '#fbf5f2',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -22,6 +22,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Do offline pamäte patria aj písma.
+        globPatterns: ['**/*.{js,css,html,png,woff2}'],
         // Prihlasovacie stránky Firebase nesmie zachytiť service worker.
         navigateFallbackDenylist: [/^\/__\//],
         runtimeCaching: [{

@@ -1,39 +1,51 @@
-/* Vikipedia – hravý vzhľad. Farby sú dočasné, paletu vyberieme neskôr (stačí zmeniť premenné nižšie). */
+/* Vikipedia – paleta „Ruža a šalvia“. Všetky farby sú v premenných nižšie. */
 :root {
-  --bg: #fff6f0;
+  --bg: #fbf5f2;
   --card: #ffffff;
-  --text: #2b2433;
-  --muted: #8a7f94;
-  --line: #f0e4dc;
-  --primary: #ff7a59;
-  --primary-2: #f0628f;
+  --text: #3a2a2e;
+  --muted: #76626a;
+  --line: #f0e4e0;
+  --chip: #f4e8e5;
+  --primary: #c8455b;
+  --primary-2: #c8455b;
   --primary-text: #ffffff;
-  --accent: #5cc8a8;
-  --danger: #e0475b;
-  --overdue: #ffe1e4;
-  --overdue-text: #c62842;
-  --soon: #fff0d6;
-  --soon-text: #b86a00;
-  --note-yellow: #fff3a8; --note-pink: #ffd3e1; --note-mint: #c9f2e3; --note-sky: #cfe6ff; --note-lilac: #e5d8ff;
-  --note-text: #2b2433;
-  --radius: 18px;
-  --shadow: 0 2px 10px rgba(80, 40, 30, .08);
-  font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --accent: #6e9e7a;
+  --danger: #c8455b;
+  --overdue: #fbdde0;
+  --overdue-text: #9b2338;
+  --soon: #ddeedf;
+  --soon-text: #2f5e3b;
+  --tab-on: #fbdde0;
+  --tab-on-text: #9b2338;
+  --note-yellow: #fbe7b5; --note-pink: #f7cfd5; --note-mint: #cfe6d2; --note-sky: #d5e3f0; --note-lilac: #e6d6ec;
+  --note-text: #3a2a2e;
+  --radius: 20px;
+  --shadow: 0 2px 12px rgba(90, 40, 50, .07);
+  --font: "Nunito", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Lora", Georgia, serif;
+  font-family: var(--font);
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --bg: #1d1a24;
-  --card: #2a2633;
-  --text: #f3eef7;
-  --muted: #a59db0;
-  --line: #3a3546;
-  --overdue: #4a2230;
-  --overdue-text: #ff8fa0;
-  --soon: #4a3a1e;
-  --soon-text: #ffc266;
-  --note-yellow: #6b6230; --note-pink: #6b3a4b; --note-mint: #2e5c4e; --note-sky: #2f4b6b; --note-lilac: #4b3f6b;
-  --note-text: #f3eef7;
-  --shadow: 0 2px 10px rgba(0, 0, 0, .3);
+  --bg: #1c1517;
+  --card: #2a2023;
+  --text: #f8eeef;
+  --muted: #b9a5a8;
+  --line: #3a2c30;
+  --chip: #33272a;
+  --primary: #f08a9a;
+  --primary-2: #f08a9a;
+  --primary-text: #2a1418;
+  --accent: #8db596;
+  --danger: #f08a9a;
+  --overdue: #4e2530;
+  --overdue-text: #ffb3bf;
+  --soon: #22382a;
+  --soon-text: #b5ddbe;
+  --tab-on: #f08a9a;
+  --tab-on-text: #2a1418;
+  --note-text: #3a2a2e;
+  --shadow: 0 2px 12px rgba(0, 0, 0, .3);
   color-scheme: dark;
 }
 
@@ -41,7 +53,7 @@
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body { min-height: 100dvh; font-size: 16px; line-height: 1.4; }
 button, input, select, textarea { font: inherit; color: inherit; }
-h1, h2, h3 { margin: 0; }
+h1, h2, h3 { margin: 0; font-family: var(--font-head); font-weight: 700; }
 p { margin: 0; }
 
 .shell { min-height: 100dvh; }
@@ -54,7 +66,7 @@ p { margin: 0; }
 .logo-big { font-size: 72px; }
 .spin { animation: pulse 1s ease-in-out infinite alternate; }
 @keyframes pulse { to { transform: scale(1.15); } }
-.brand { font-size: 40px; background: linear-gradient(90deg, var(--primary), var(--primary-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand { font-size: 40px; color: var(--primary); }
 
 /* Spodné menu */
 .tabbar {
@@ -70,20 +82,22 @@ p { margin: 0; }
   text-decoration: none; color: var(--muted); font-size: 11px; font-weight: 600;
   padding: 4px 0; border-radius: 12px; transition: transform .15s;
 }
-.tabbar a .tab-ico { font-size: 22px; filter: grayscale(.8); opacity: .7; transition: all .15s; }
-.tabbar a.active { color: var(--primary); }
-.tabbar a.active .tab-ico { filter: none; opacity: 1; transform: translateY(-2px) scale(1.1); }
+.tabbar a .tab-ico { display: flex; align-items: center; justify-content: center; width: 54px; height: 30px; border-radius: 999px; transition: background .15s, color .15s; }
+.ico { display: inline-flex; }
+.tabbar a.active { color: var(--text); font-weight: 800; }
+.tabbar a.active .tab-ico { background: var(--tab-on); color: var(--tab-on-text); }
 
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.page-head h1 { font-size: 28px; font-weight: 800; }
+.page-head h1 { font-size: 30px; display: flex; align-items: center; gap: 10px; }
+.head-ico { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 14px; background: var(--tab-on); color: var(--tab-on-text); flex: none; }
 
 /* Tlačidlá a polia */
 .btn {
   border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 700; cursor: pointer;
-  background: var(--line); transition: transform .1s; white-space: nowrap;
+  background: var(--chip); transition: transform .1s; white-space: nowrap;
 }
 .btn:active { transform: scale(.96); }
-.btn.primary { background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: var(--primary-text); box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 35%, transparent); }
+.btn.primary { background: var(--primary); color: var(--primary-text); box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 30%, transparent); }
 .btn.danger { background: transparent; color: var(--danger); border: 2px solid currentColor; }
 .btn.big { padding: 14px 22px; font-size: 17px; width: 100%; }
 .btn.small { padding: 6px 12px; font-size: 13px; }
@@ -115,16 +129,16 @@ textarea.input { resize: vertical; }
 .empty-emoji { font-size: 48px; margin-bottom: 6px; }
 .cat-title { font-size: 15px; margin-bottom: 6px; }
 
-.seg { display: flex; background: var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg { display: flex; background: var(--chip); border-radius: 999px; padding: 3px; gap: 2px; }
 .seg button { flex: 1; border: 0; background: transparent; border-radius: 999px; padding: 8px 6px; font-weight: 700; font-size: 14px; color: var(--muted); cursor: pointer; }
 .seg button.on { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.chip { border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
-.chip.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 15%, var(--card)); }
+.chip { border: 2px solid transparent; background: var(--chip); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.chip.on { border-color: var(--primary); background: var(--primary); color: var(--primary-text); }
 .chip:active { transform: scale(.95); }
 .pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.pill { background: var(--line); border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
+.pill { background: var(--chip); border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
 .badge { font-size: 11px; background: var(--line); color: var(--muted); border-radius: 999px; padding: 2px 8px; font-weight: 700; }
 
 .switch-row { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }
@@ -151,10 +165,10 @@ textarea.input { resize: vertical; }
 
 /* Odkazy */
 .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.note { border-radius: 6px 6px 18px 6px; padding: 14px 12px 8px; min-height: 120px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: var(--shadow); cursor: pointer; color: var(--note-text); position: relative; }
+.note { border-radius: 18px; padding: 14px 12px 8px; min-height: 120px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: var(--shadow); cursor: pointer; color: var(--note-text); position: relative; }
 .note:nth-child(odd) { transform: rotate(-1.2deg); }
 .note:nth-child(even) { transform: rotate(1deg); }
-.note::before { content: '📌'; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); font-size: 18px; }
+.note::before { content: ''; position: absolute; top: -5px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--primary); box-shadow: 0 2px 3px rgba(0,0,0,.25); }
 .note-text { white-space: pre-wrap; word-break: break-word; font-weight: 600; }
 .note footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; opacity: .75; }
 .note-yellow { background: var(--note-yellow); } .note-pink { background: var(--note-pink); } .note-mint { background: var(--note-mint); } .note-sky { background: var(--note-sky); } .note-lilac { background: var(--note-lilac); }
@@ -172,23 +186,27 @@ textarea.input { resize: vertical; }
 .check-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); cursor: pointer; }
 .check-row:first-of-type { border-top: 0; }
 .check-row.done .grow { text-decoration: line-through; color: var(--muted); }
-input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent); flex: none; margin: 0; }
+input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--primary); flex: none; margin: 0; }
 
 /* To-do */
 .todo-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
 .todo-row:first-of-type { border-top: 0; }
 .todo-row input { margin-top: 2px; }
-.todo-main { flex: 1; text-align: left; border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.todo-main { flex: 1; text-align: left; border: 0; background: none; color: inherit; padding: 0; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
 .todo-title { font-weight: 600; }
 .todo-meta { display: flex; flex-wrap: wrap; gap: 4px; }
 .todo-row.done .todo-title { text-decoration: line-through; color: var(--muted); }
 .todo-row.overdue .pill.due { background: var(--overdue); color: var(--overdue-text); }
 .todo-row.soon .pill.due { background: var(--soon); color: var(--soon-text); }
-.card-overdue { border-left: 5px solid var(--overdue-text); }
-.card-soon { border-left: 5px solid var(--soon-text); }
+.card-overdue { background: var(--overdue); color: var(--overdue-text); box-shadow: none; }
+.card-soon { background: var(--soon); color: var(--soon-text); box-shadow: none; }
+.card-overdue .todo-row, .card-soon .todo-row { border-top-color: color-mix(in srgb, currentColor 18%, transparent); }
+.card-overdue .todo-title, .card-soon .todo-title { color: inherit; }
+.card-overdue .pill, .card-soon .pill { background: color-mix(in srgb, var(--card) 55%, transparent); color: inherit; }
 
 /* Filmy */
-.turn { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 18%, var(--card)), var(--card)); }
+.turn { display: flex; align-items: center; gap: 12px; background: var(--soon); color: var(--soon-text); box-shadow: none; }
+.turn .muted { color: inherit; opacity: .85; }
 .turn-ico { font-size: 28px; }
 .movie { display: flex; gap: 12px; cursor: pointer; padding: 10px; }
 .poster { width: 64px; height: 96px; object-fit: cover; border-radius: 10px; flex: none; background: var(--line); }
@@ -208,4 +226,4 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent);
 .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .menu-tile { background: var(--card); border-radius: var(--radius); padding: 16px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--text); font-weight: 700; box-shadow: var(--shadow); text-align: center; }
 .menu-tile.soon { opacity: .6; }
-.menu-ico { font-size: 30px; }
+.menu-ico { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 18px; background: var(--chip); color: var(--primary); }

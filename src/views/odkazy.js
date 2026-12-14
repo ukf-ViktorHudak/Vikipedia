@@ -7,7 +7,7 @@ const COLORS = ['yellow', 'pink', 'mint', 'sky', 'lilac'];
 export function render(el, ctx) {
   const list = h('div', { class: 'notes-grid' });
   el.append(
-    header('📌', 'Odkazy', h('button', { class: 'btn primary', onclick: () => edit(ctx) }, '+ Nový')),
+    header('odkazy', 'Odkazy', h('button', { class: 'btn primary', onclick: () => edit(ctx) }, '+ Nový')),
     list);
 
   return watch('notes', (notes) => {
