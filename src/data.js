@@ -87,6 +87,7 @@ export async function ensureUser(user) {
   }
 }
 export const setMyName = (name) => setDoc(doc(db, 'users', uid), { name }, { merge: true });
+export const setMyHome = (home) => setDoc(doc(db, 'users', uid), { home }, { merge: true });
 
 /** Overí, či je účet na zozname povolených (config/access). */
 export async function checkAccess() {

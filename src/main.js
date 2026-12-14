@@ -18,26 +18,25 @@ import * as vylety from './views/vylety.js';
 import * as wishlist from './views/wishlist.js';
 import * as spomienky from './views/spomienky.js';
 import * as spolu from './views/spolu.js';
-import { watch, watchStatuses, watchWhere } from './data.js';
-import { nextTrip, countdown, choreWho, onThisDay, yearsAgo } from './calc.js';
-import { isoDate } from './ui.js';
+import * as domov from './views/domov.js';
 
 applyTheme();
 
 // Všetky sekcie appky. Tie bez "view" sú označené ako „čoskoro“.
 const SECTIONS = [
+  { id: 'domov', label: 'Domov', view: domov, nav: true },
   { id: 'odkazy', label: 'Odkazy', view: odkazy, nav: true },
   { id: 'todo', label: 'To-do', view: todo, nav: true },
   { id: 'nakup', label: 'Nákup', view: nakup, nav: true },
-  { id: 'filmy', label: 'Filmy', view: filmy, nav: true },
-  { id: 'rande', label: 'Rande', view: rande },
-  { id: 'rozhovor', label: 'Mesačný rozhovor', view: rozhovor },
-  { id: 'stav', label: 'Stav dňa', view: stav },
-  { id: 'wishlist', view: wishlist, label: 'Wishlist' },
-  { id: 'vylety', view: vylety, label: 'Výlety' },
-  { id: 'spomienky', view: spomienky, label: 'Spomienky' },
-  { id: 'vydavky', view: vydavky, label: 'Výdavky' },
-  { id: 'povinnosti', view: povinnosti, label: 'Povinnosti doma' },
+  { id: 'filmy', label: 'Filmy', view: filmy, group: 'Zábava a plány' },
+  { id: 'vylety', view: vylety, label: 'Výlety', group: 'Zábava a plány' },
+  { id: 'wishlist', view: wishlist, label: 'Wishlist', group: 'Zábava a plány' },
+  { id: 'rande', label: 'Rande', view: rande, group: 'My dvaja' },
+  { id: 'rozhovor', label: 'Rozhovor', view: rozhovor, group: 'My dvaja' },
+  { id: 'stav', label: 'Stav dňa', view: stav, group: 'My dvaja' },
+  { id: 'spomienky', view: spomienky, label: 'Spomienky', group: 'My dvaja' },
+  { id: 'povinnosti', view: povinnosti, label: 'Povinnosti', group: 'Domácnosť' },
+  { id: 'vydavky', view: vydavky, label: 'Výdavky', group: 'Domácnosť' },
 ];
 
 const root = document.getElementById('app');
@@ -75,71 +74,17 @@ function noAccessScreen(user) {
   );
 }
 
-// Horný pásik: dnešný stav partnera, pripomienka rozhovoru, najbližší výlet,
-// moje povinnosti na dnes a spomienka „v tento deň“.
-const strip = { statuses: [], agreements: null, trips: [], chores: [], memories: [], day: null, el: null, unsub: [] };
-function drawStrip() {
-  if (!strip.el) return;
-  const theirs = ctx.partner && strip.statuses.find((s) => s.id === ctx.partner.id);
-  const items = [];
-  if (stav.isToday(theirs)) {
-    items.push(h('a', { class: 'strip-pill', href: '#/stav' }, h('span', { class: 'strip-emoji' }, theirs.emoji),
-      h('span', {}, h('b', {}, ctx.partner.name), ': ', theirs.text || stav.label(theirs.emoji))));
-  }
-  if (strip.agreements && !rozhovor.hasAgreement(strip.agreements)) {
-    items.push(h('a', { class: 'strip-pill soon', href: '#/rozhovor' }, '💬 Mesačný rozhovor vás ešte čaká'));
-  }
-  const today = isoDate();
-  const myChores = strip.chores.filter((c) => c.due && c.due <= today && [ctx.user?.uid, 'both'].includes(choreWho(c)));
-  if (myChores.length) {
-    items.push(h('a', { class: 'strip-pill', href: '#/povinnosti' }, '🧹', h('span', {},
-      myChores.length === 1 ? `Na rade si: ${myChores[0].title}` : `Na rade si: ${myChores.length} povinnosti`)));
-  }
-  const trip = nextTrip(strip.trips);
-  if (trip) {
-    const days = Math.round((new Date(trip.from) - new Date(today)) / 86400000);
-    if (days <= 30) items.push(h('a', { class: 'strip-pill', href: '#/vylety' }, '✈️', h('span', {}, `${trip.title}: ${countdown(trip)}`)));
-  }
-  const memory = onThisDay(strip.memories)[0];
-  if (memory) items.push(h('a', { class: 'strip-pill', href: '#/spomienky' }, '🕰️', h('span', {}, `${yearsAgo(memory.date)}: ${memory.title}`)));
-  strip.el.replaceChildren(...items);
-  strip.el.hidden = !items.length;
-}
-function startStrip() {
-  strip.unsub.forEach((u) => u());
-  strip.unsub = [
-    watchStatuses((v) => { strip.statuses = v; drawStrip(); }),
-    watch('agreements', (v) => { strip.agreements = v; drawStrip(); }),
-    watch('trips', (v) => { strip.trips = v; drawStrip(); }),
-    watch('chores', (v) => { strip.chores = v; drawStrip(); }),
-  ];
-  watchMemoriesToday();
-}
-// Spomienky sa načítajú len z dnešného dňa (nie všetky s fotkami) – po polnoci sa dotaz obnoví.
-let unsubMem = null;
-function watchMemoriesToday() {
-  if (unsubMem) unsubMem();
-  strip.day = isoDate();
-  unsubMem = watchWhere('memories', 'md', strip.day.slice(5), (v) => { strip.memories = v; drawStrip(); });
-}
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || !strip.el) return;
-  if (strip.day !== isoDate()) watchMemoriesToday();
-  drawStrip();
-});
-
 function shell() {
-  strip.el = h('div', { class: 'top-strip', hidden: true });
   const content = h('div', { class: 'content', id: 'content' });
   const nav = h('nav', { class: 'tabbar' },
     ...SECTIONS.filter((s) => s.nav).map((s) => h('a', { href: `#/${s.id}`, 'data-id': s.id }, h('span', { class: 'tab-ico' }, icon(s.id)), h('span', {}, s.label))),
     h('a', { href: '#/viac', 'data-id': 'viac' }, h('span', { class: 'tab-ico' }, icon('viac')), h('span', {}, 'Viac')));
-  root.replaceChildren(h('div', { class: 'shell' }, strip.el, content, nav));
+  root.replaceChildren(h('div', { class: 'shell' }, content, nav));
 }
 
 function route() {
   if (!ctx.user) return;
-  const id = location.hash.replace(/^#\//, '') || localStorage.getItem('lastTab') || 'odkazy';
+  const id = location.hash.replace(/^#\//, '') || 'domov';
   if (cleanup) { cleanup(); cleanup = null; }
   const content = document.getElementById('content');
   if (!content) return;
@@ -152,7 +97,6 @@ function route() {
   content.scrollTop = 0;
   window.scrollTo(0, 0);
   if (sec?.view) {
-    localStorage.setItem('lastTab', id);
     content.replaceChildren();
     cleanup = sec.view.render(content, ctx) || null;
   } else if (sec) {
@@ -173,10 +117,12 @@ function hideEgg(head) {
 function more() {
   return h('div', {},
     hideEgg(header('viac', 'Viac')),
-    h('div', { class: 'menu-grid' },
-      ...SECTIONS.map((s) => h('a', { class: 'menu-tile' + (s.view ? '' : ' soon'), href: `#/${s.id}` },
-        h('span', { class: 'menu-ico' }, icon(s.id, 28)), h('span', {}, s.label), !s.view && h('span', { class: 'badge' }, 'čoskoro'))),
-      h('a', { class: 'menu-tile', href: '#/nastavenia' }, h('span', { class: 'menu-ico' }, icon('nastavenia', 28)), h('span', {}, 'Nastavenia'))));
+    ...[...new Set(SECTIONS.map((s) => s.group).filter(Boolean))].map((g) => h('section', { class: 'menu-group' },
+      h('h2', { class: 'menu-group-title' }, g),
+      h('div', { class: 'menu-grid' },
+        ...SECTIONS.filter((s) => s.group === g).map((s) => h('a', { class: 'menu-tile', href: `#/${s.id}` },
+          h('span', { class: 'menu-ico' }, icon(s.id, 26)), h('span', {}, s.label)))))),
+    h('a', { class: 'menu-row card', href: '#/nastavenia' }, h('span', { class: 'menu-ico small' }, icon('nastavenia', 22)), h('span', { class: 'grow' }, 'Nastavenia'), h('span', { class: 'muted' }, '›')));
 }
 
 function settings() {
@@ -214,8 +160,6 @@ redirectResult().then((r) => { if (r?.error) loginScreen(r.error); });
 onUser(async (user) => {
   if (unsubUsers) { unsubUsers(); unsubUsers = null; }
   if (cleanup) { cleanup(); cleanup = null; }
-  strip.unsub.forEach((u) => u()); strip.unsub = []; strip.el = null;
-  if (unsubMem) { unsubMem(); unsubMem = null; }
   ctx.user = null;
   if (!user) return loginScreen();
   screen(h('div', { class: 'logo-big spin' }, '💞'));
@@ -231,8 +175,7 @@ onUser(async (user) => {
     ctx.people = users;
     ctx.me = users.find((u) => u.id === user.uid) || { id: user.uid, name: 'Ja' };
     ctx.partner = users.find((u) => u.id !== user.uid) || null;
-    if (first) { first = false; route(); startStrip(); }
-    drawStrip();
+    if (first) { first = false; route(); }
   });
 });
 
