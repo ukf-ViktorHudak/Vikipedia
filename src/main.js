@@ -17,6 +17,7 @@ import * as vydavky from './views/vydavky.js';
 import * as vylety from './views/vylety.js';
 import * as wishlist from './views/wishlist.js';
 import * as spomienky from './views/spomienky.js';
+import * as spolu from './views/spolu.js';
 import { watch, watchStatuses, watchWhere } from './data.js';
 import { nextTrip, countdown, choreWho, onThisDay, yearsAgo } from './calc.js';
 import { isoDate } from './ui.js';
@@ -163,9 +164,15 @@ function route() {
   }
 }
 
+// Tajné: 5 rýchlych ťuknutí na ikonku pri nadpise otvorí počítadlo „spolu“.
+function hideEgg(head) {
+  spolu.secretTap(head.querySelector('.head-ico'), spolu.open);
+  return head;
+}
+
 function more() {
   return h('div', {},
-    header('viac', 'Viac'),
+    hideEgg(header('viac', 'Viac')),
     h('div', { class: 'menu-grid' },
       ...SECTIONS.map((s) => h('a', { class: 'menu-tile' + (s.view ? '' : ' soon'), href: `#/${s.id}` },
         h('span', { class: 'menu-ico' }, icon(s.id, 28)), h('span', {}, s.label), !s.view && h('span', { class: 'badge' }, 'čoskoro'))),
