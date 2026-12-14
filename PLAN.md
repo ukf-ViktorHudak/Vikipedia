@@ -38,6 +38,14 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 - [x] Rande: zásobník, randomizer s filtrami, naplánovanie, „bolo“ s hodnotením ♥, počítadlo + mesačný cieľ, história
 - [x] Mesačný rozhovor: sprievodca 4 otázkami, dohody so stavom „plníme / splnené“
 - [x] Stav dňa: 8 nálad + krátka veta, platí len dnes
+
+### Generátor nápadov na rande ✨ (vlákno „Pridať generátor nápadov na rande“, čaká na zlúčenie)
+- [x] Rande → „🎲 Vyber“ → prepínač „Odkiaľ: Náš zásobník / ✨ Od appky“
+- [x] Zabudovaná banka 309 nápadov (src/dateBank/doma.js, vonku.js) a 102 bonusov (bonusy.js) – obyčajný text, žiadna AI, funguje aj offline
+- [x] Filtre: kde, najviac za, ako dlho + nová „nálada“ (romantické / akčné / pokojné / kreatívne); ročné obdobie sa berie automaticky podľa dátumu
+- [x] Nenavrhne, čo už je v zásobníku, a neopakuje nápady, kým neprejde všetky (počas otvorenej appky)
+- [x] Tlačidlá „🎲 Ešte raz“, „➕ Do zásobníka“, „💘 Berieme“ (uloží a hneď pýta dátum); bonus sa uloží do poznámky
+- Nové nápady sa pridávajú jednoducho: jeden riadok v súbore v src/dateBank/
 - [x] Horný pásik na každej obrazovke: stav partnera + pripomienka rozhovoru
 - [x] Pravidlá Firestore pre nové časti + testy
 
