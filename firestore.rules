@@ -102,5 +102,67 @@ service cloud.firestore {
     match /shoppingFreq/{id} {
       allow read, write: if isMember();
     }
+
+    // Fáza 3: povinnosti, výdavky, výlety + balenie, wishlist, spomienky (fotky zmenšené vo Firestore).
+    match /chores/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+    match /choreLog/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+    match /expenses/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+    match /trips/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+    match /packing/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+    // Želania vidia obaja, meniť a mazať ich môže iba ten, komu patria.
+    match /wishes/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && resource.data.owner == request.auth.uid
+        && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data) && resource.data.owner == request.auth.uid;
+    }
+    match /memories/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+    match /memoryPhotos/{id} {
+      allow read: if canSee(resource.data);
+      allow create: if isMember() && validNew(request.resource.data);
+      allow update: if canSee(resource.data) && validUpdate(resource.data, request.resource.data);
+      allow delete: if canSee(resource.data);
+    }
+
+    // Tajné darčeky: vždy súkromné, čítať a meniť ich môže iba autor.
+    // Partner ich nevidí ani cez dotaz, ani priamym čítaním.
+    match /gifts/{id} {
+      allow read, delete: if isMember() && resource.data.owner == request.auth.uid;
+      allow create: if isMember() && request.resource.data.owner == request.auth.uid
+        && request.resource.data.private == true;
+      allow update: if isMember() && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == request.auth.uid && request.resource.data.private == true;
+    }
   }
 }

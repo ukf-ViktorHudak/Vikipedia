@@ -13,7 +13,7 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 ## Vzhľad – HOTOVÝ (PR #2, zlúčený 14. 12. 2026)
 - [x] Paleta „Ruža a šalvia“, písma Lora + Nunito, vlastné SVG ikonky
 
-## Fáza 2 – NAPROGRAMOVANÁ (PR #3), čaká na zlúčenie
+## Fáza 2 – HOTOVÁ (PR #3, zlúčená a nasadená 14. 12. 2026)
 ### Rande 💘
 - Zásobník nápadov: názov, poznámka, typ (doma / vonku), cena (zadarmo / € / €€ / €€€), dĺžka (krátke / pol dňa / celý deň), voliteľne „len pre mňa“ (prekvapenie)
 - Randomizer: vyber filtre (typ, cena, dĺžka) → appka vylosuje nápad, dá sa „ešte raz“ alebo „berieme“
@@ -46,8 +46,63 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 - Všetko zadarmo v rámci Spark plánu, nič nové netreba zapínať
 - Nové obrazovky používajú existujúce farebné premenné, takže sa prispôsobia novej palete
 
-## Fáza 3 – neskôr
-Wishlist (skrytý pred druhým), výlety + balenie + odpočet, spomienky s fotkou (overiť Firebase Storage zadarmo), spoločné výdavky, rotácia povinností doma.
+## Fáza 3 – NAPROGRAMOVANÁ (PR #4), čaká na zlúčenie
+Plán schválený 14. 12. 2026. Všetkých 5 častí je v jednom PR, aby stačilo zlúčiť raz.
+
+Poradie: 1) Povinnosti doma, 2) Výdavky, 3) Výlety, 4) Wishlist, 5) Spomienky.
+Jednoduché veci prvé, fotky nakoniec (najviac obmedzení).
+
+### Povinnosti doma 🧹
+- Povinnosť: názov, ako často (každý deň / týždeň / 2 týždne / mesiac / vlastný počet dní)
+- Rotácia: kto je na rade sa po „hotovo“ prehodí na druhého; dá sa nastaviť aj „vždy ja“ / „vždy Vika“
+- Po „hotovo“ appka vypočíta ďalší termín (od dnes + interval)
+- Zvýraznenie: dnes / zmeškané (rovnako ako To-do)
+- Malá história: kto a kedy to urobil naposledy, počet za mesiac (kto koľko)
+
+### Výdavky 💶
+- Výdavok: suma, za čo, kategória (Jedlo, Domácnosť, Zábava, Výlety, Iné), kto platil, dátum
+- Rozdelenie: napoly (predvolené), „celé za mňa“ / „celé za Viku“, alebo vlastný pomer
+- Bilancia hore: „Vika dlží Viktorovi 23,50 €“
+- „Vyrovnať“ = zapíše sa vyrovnanie, bilancia sa vynuluje (história zostane)
+- Prehľad po mesiacoch a kategóriách (jednoduché súčty, bez grafov)
+- Iba evidencia, appka sa nepripája na banku
+
+### Výlety ✈️
+- Výlet: názov, kam, od–do, poznámka
+- Odpočet: „ešte 12 dní“; najbližší výlet sa ukáže aj v hornom pásiku na úvodnej stránke
+- Balenie: zoznam vecí pre výlet, pri každej kto ju balí (ja / Vika / spoločné), odškrtávanie
+- Šablóna balenia: uložený základný zoznam (doklady, nabíjačka, …), jedným ťuknutím sa skopíruje do nového výletu
+- Po výlete sa presunie do „Boli sme“
+
+### Wishlist 🎁 (skrytý pred druhým)
+- Návrh: každý má dve časti
+  1. **Moje želania** – čo by som chcel dostať; druhý ich VIDÍ (aby vedel, čo kúpiť)
+  2. **Darčeky pre partnera** – moje tajné nápady a „toto kúpim“; druhý ich NIKDY nevidí
+- Pri želaní partnera môžem ťuknúť „kúpim to ja“ → uloží sa do mojich tajných darčekov, partner nič nevidí
+- Utajenie vynútia pravidlá Firestore (nie iba appka): tajné darčeky môže čítať iba ich autor
+
+### Spomienky 📸
+- Spomienka: názov, dátum, krátky text, 1–3 fotky (voliteľne)
+- Časová os po rokoch; na úvodnej stránke „Pred rokom…“, ak taká spomienka existuje
+- **Fotky – Firebase Storage NEPOUŽIJEME**: od 30. 10. 2024 nové projekty potrebujú na Storage platený plán Blaze (vyžaduje kartu)
+- Namiesto toho: appka fotku pred uložením zmenší (cca 1280 px, JPEG) a uloží ju priamo do Firestore
+  - náhľad (~20 KB) sa načíta v zozname, plná fotka (~150–250 KB) až po otvorení
+  - limity zadarmo: 1 GB dát → zhruba 3 000–5 000 fotiek
+  - fotky budú ostré na telefóne, ale nie v plnom rozlíšení (nie je to záloha originálov)
+
+### Technika
+- Nové kolekcie: `chores`, `expenses`, `trips`, `packing`, `wishes`, `gifts`, `memories`, `memoryPhotos`
+- Pravidlá Firestore ako doteraz + `gifts` vždy súkromné (číta iba autor), testy pravidiel
+- Všetko v rámci Spark plánu, nič nové netreba zapínať vo Firebase
+
+### Hotové vo fáze 3
+- [x] Povinnosti doma: interval, striedanie / pevne / spolu, „Hotovo“ posunie termín a prehodí, kto je na rade, počet za mesiac
+- [x] Výdavky: napoly / celé za druhého / len pre seba / inak, bilancia, vyrovnanie, prehľad po mesiacoch a kategóriách
+- [x] Výlety: odpočet, balenie (kto čo balí), základný zoznam (šablóna)
+- [x] Wishlist: moje želania (vidí aj partner, meniť ich môžem iba ja), tajné darčeky (pravidlá: iba autor)
+- [x] Spomienky: až 3 fotky zmenšené vo Firestore, časová os po rokoch, „V tento deň“
+- [x] Horný pásik: moje povinnosti na dnes, najbližší výlet (do 30 dní), spomienka „pred rokom“
+- [x] Testy pravidiel (16) + testy výpočtov (`npm run test:calc`)
 
 ## Neskôr
 Push pripomienky (iOS web push), „pridať do kalendára“ (.ics).
