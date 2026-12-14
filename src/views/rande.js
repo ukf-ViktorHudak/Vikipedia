@@ -1,6 +1,7 @@
 // Rande – zásobník nápadov, randomizer, naplánované rande a počítadlo za mesiac.
 import { h, header, sheet, segmented, confirmButton, privateToggle, empty, toast, isoDate, stars, fill } from '../ui.js';
 import { watch, add, update, remove, watchSetting, saveSetting } from '../data.js';
+import { MOODS, appMatching, pickFresh, pickBonus, toStoredIdea } from '../dateGen.js';
 
 export const PLACES = [['doma', '🏠 Doma'], ['vonku', '🌳 Vonku']];
 export const COSTS = [[0, 'Zadarmo'], [1, '€'], [2, '€€'], [3, '€€€']];
@@ -40,7 +41,10 @@ export function render(el, ctx) {
   let goal = 0;
   let tab = 'ideas';
   let lastPick = null;
-  const filters = { place: 'any', cost: 'any', length: 'any' };
+  let source = 'ours'; // 'ours' = náš zásobník, 'app' = nápad od appky
+  let appPick = null; // { idea, bonus }
+  const seen = []; // id nápadov od appky, ktoré už padli (aby sa neopakovali)
+  const filters = { place: 'any', cost: 'any', length: 'any', mood: 'any' };
 
   const counter = h('div');
   const body = h('div', { class: 'stack' });
@@ -90,8 +94,17 @@ export function render(el, ctx) {
     const chips = (key, opts) => h('div', { class: 'chips' },
       ...[['any', 'Hocičo'], ...opts].map(([v, l]) => h('button', {
         type: 'button', class: 'chip' + (filters[key] === v ? ' on' : ''),
-        onclick: () => { filters[key] = v; lastPick = null; draw(); },
+        onclick: () => { filters[key] = v; lastPick = null; appPick = null; draw(); },
       }, l)));
+    const sourceSwitch = h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Odkiaľ'),
+      segmented('source', [['ours', '💡 Náš zásobník'], ['app', '✨ Od appky']], source, (v) => { source = v; lastPick = null; appPick = null; draw(); }));
+    const filterCard = h('section', { class: 'card stack' },
+      sourceSwitch,
+      h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kde'), chips('place', PLACES)),
+      h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Najviac za'), chips('cost', COSTS)),
+      h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Ako dlho'), chips('length', LENGTHS)),
+      source === 'app' && h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Nálada'), chips('mood', MOODS)));
+    if (source === 'app') return drawGenerator(filterCard);
     const pool = matching(ideas, filters);
     const result = h('div');
     const roll = () => showPick(pickRandom(pool, lastPick?.id));
@@ -113,10 +126,7 @@ export function render(el, ctx) {
       result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
     fill(body,
-      h('section', { class: 'card stack' },
-        h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kde'), chips('place', PLACES)),
-        h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Najviac za'), chips('cost', COSTS)),
-        h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Ako dlho'), chips('length', LENGTHS))),
+      filterCard,
       pool.length
         ? h('button', { class: 'btn primary big', onclick: roll }, `🎲 Vylosuj rande (${pool.length} ${pool.length === 1 ? 'nápad' : pool.length < 5 ? 'nápady' : 'nápadov'})`)
         : empty('🤷', 'Týmto filtrom nevyhovuje žiadny nápad.'),
@@ -124,6 +134,54 @@ export function render(el, ctx) {
     // Po zmene dát ponechaj zobrazený vylosovaný nápad, ak stále vyhovuje.
     const still = lastPick && pool.find((i) => i.id === lastPick.id);
     if (still) showPick(still); else lastPick = null;
+  };
+
+  // Generátor: nápad z banky zabudovanej v appke (dateBank/), nie z vášho zásobníka.
+  const drawGenerator = (filterCard) => {
+    const pool = appMatching(filters, { ownTitles: ideas.map((i) => i.title) });
+    const result = h('div');
+    const roll = () => {
+      const idea = pickFresh(pool, seen);
+      if (idea) { seen.push(idea.id); if (seen.length > 200) seen.shift(); }
+      appPick = idea && { idea, bonus: pickBonus(idea.place) };
+      showPick(true);
+    };
+    const save = async (plan) => {
+      const { idea, bonus } = appPick;
+      appPick = null; // skry kartu hneď, aby sa nedala uložiť dvakrát
+      draw();
+      const ref = await add('dates', { ...toStoredIdea(idea, bonus), plannedFor: null });
+      if (plan) planSheet({ id: ref.id, title: idea.title });
+      else toast('Pridané do zásobníka 💡');
+    };
+    const showPick = (scroll) => {
+      const p = appPick;
+      fill(result, p
+        ? h('div', { class: 'card pick-card stack' },
+          h('div', { class: 'small muted' }, '✨ Appka navrhuje…'),
+          h('h2', {}, p.idea.title),
+          p.idea.note && h('p', { class: 'muted' }, p.idea.note),
+          h('div', { class: 'todo-meta' },
+            h('span', { class: 'pill' }, label(PLACES, p.idea.place)),
+            h('span', { class: 'pill' }, label(COSTS, p.idea.cost)),
+            h('span', { class: 'pill' }, label(LENGTHS, p.idea.length)),
+            h('span', { class: 'pill' }, label(MOODS, p.idea.mood))),
+          p.bonus && h('p', { class: 'small' }, h('strong', {}, '🎁 Bonus: '), p.bonus),
+          h('div', { class: 'row wrap', style: 'justify-content:center' },
+            h('button', { class: 'btn', onclick: roll }, '🎲 Ešte raz'),
+            h('button', { class: 'btn', onclick: () => save(false) }, '➕ Do zásobníka'),
+            h('button', { class: 'btn primary', onclick: () => save(true) }, '💘 Berieme')))
+        : null);
+      if (scroll) result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+    fill(body,
+      filterCard,
+      pool.length
+        ? h('button', { class: 'btn primary big', onclick: roll }, `✨ Vymysli rande (${pool.length} ${pool.length === 1 ? 'nápad' : pool.length < 5 ? 'nápady' : 'nápadov'})`)
+        : empty('🤷', 'Na tieto filtre a ročné obdobie appka nič nemá. Skúste ich uvoľniť.'),
+      result);
+    // Po zmene dát (napr. nápad pribudol do zásobníka) ponechaj ukázaný nápad.
+    if (appPick) showPick(false);
   };
 
   const drawHistory = () => {
