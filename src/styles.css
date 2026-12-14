@@ -61,7 +61,7 @@ p { margin: 0; }
 .shell { min-height: 100dvh; }
 .content {
   max-width: 720px; margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 96px);
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 150px);
   display: flex; flex-direction: column; gap: 14px;
 }
 .center-screen { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
@@ -90,7 +90,7 @@ p { margin: 0; }
 .tabbar a.active .tab-ico { background: var(--tab-on); color: var(--tab-on-text); }
 
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.page-head h1 { font-size: 30px; display: flex; align-items: center; gap: 10px; }
+.page-head h1 { font-size: 28px; display: flex; align-items: center; gap: 10px; line-height: 1.15; }
 .head-ico { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 14px; background: var(--tab-on); color: var(--tab-on-text); flex: none; }
 
 /* Tlačidlá a polia */
@@ -237,18 +237,12 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--primary)
 .tmdb-note { margin-top: 10px; }
 
 /* Viac */
-.menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-.menu-tile { background: var(--card); border-radius: var(--radius); padding: 16px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--text); font-weight: 700; box-shadow: var(--shadow); text-align: center; }
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+.menu-tile { background: var(--card); border-radius: var(--radius); padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--text); font-weight: 700; font-size: 14px; box-shadow: var(--shadow); text-align: center; }
 .menu-tile.soon { opacity: .6; }
 .menu-ico { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 18px; background: var(--chip); color: var(--primary); }
 
 /* --- Fáza 2: horný pásik --- */
-.top-strip { max-width: 720px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 16px 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.top-strip[hidden] { display: none; }
-.top-strip:not([hidden]) + .content { padding-top: 12px; }
-.strip-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--card); color: var(--text); box-shadow: var(--shadow); border-radius: 999px; padding: 6px 12px; font-size: 14px; text-decoration: none; max-width: 100%; }
-.strip-pill span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.strip-pill.soon { background: var(--soon); color: var(--soon-text); box-shadow: none; font-weight: 700; }
 .strip-emoji { font-size: 18px; }
 .strong { font-weight: 700; }
 .stack-tight { display: flex; flex-direction: column; gap: 4px; }
@@ -340,3 +334,50 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--primary)
 @keyframes heart-fall { to { transform: translateY(340px) rotate(25deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .spolu-hearts { display: none; } .spolu-big { animation: none; } }
 .head-ico { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+/* Domov – prehľad */
+.home-head { display: flex; flex-direction: column; gap: 2px; padding-top: 4px; }
+.home-head h1 { font-size: 28px; line-height: 1.15; }
+.home-pills { display: flex; flex-direction: column; gap: 8px; }
+.home-pill { display: flex; align-items: center; gap: 10px; background: var(--card); color: var(--text); box-shadow: var(--shadow); border-radius: 16px; padding: 10px 14px; text-decoration: none; font-size: 15px; min-height: 44px; }
+.home-pill > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-pill.accent { background: var(--soon); color: var(--soon-text); box-shadow: none; font-weight: 700; }
+.home-pill.muted-pill { color: var(--muted); }
+.home-card { display: flex; flex-direction: column; gap: 10px; }
+.home-card-head { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.home-card-head h2 { font-size: 19px; flex: 1; }
+.home-more { color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.home-ico { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 12px; background: var(--tab-on); color: var(--tab-on-text); flex: none; }
+.home-list { display: flex; flex-direction: column; }
+.home-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); cursor: pointer; font-weight: 600; }
+.home-row:first-child { border-top: 0; }
+.home-row.late .pill.due { background: var(--overdue); color: var(--overdue-text); }
+.home-row:not(.late) .pill.due { background: var(--soon); color: var(--soon-text); }
+.home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.home-tile { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--text); min-width: 0; }
+.home-tile .home-ico { margin-bottom: 6px; }
+.home-big { font-family: var(--font-head); font-size: 30px; line-height: 1.05; }
+.home-big.small-big { font-size: 20px; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 8px 2px 4px; }
+.note.mini { aspect-ratio: auto; min-height: 86px; text-decoration: none; padding: 16px 12px 10px; }
+.note.mini .note-text { font-size: 21px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Viac – sekcie v skupinách */
+.menu-group { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.menu-group-title { font-size: 13px; font-family: var(--font); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.menu-row { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); font-weight: 700; margin-top: 14px; }
+.menu-ico.small { width: 40px; height: 40px; border-radius: 14px; }
+
+/* Hlavné tlačidlo „+ Pridať“ pláva vpravo dole, kde naň dočiahne palec. */
+.page-head > .btn.primary {
+  position: fixed; z-index: 11; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 84px);
+  padding: 14px 20px; font-size: 16px; box-shadow: 0 8px 20px rgba(0, 0, 0, .25);
+}
+.page-head h1 { min-width: 0; }
+.home-edit { align-self: center; margin-top: 6px; }
+.widget-row { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 16px; padding: 8px 10px; font-weight: 700; min-height: 52px; }
+.widget-row:not(.on) { opacity: .8; }
+.widget-row .icon-btn { font-size: 20px; min-width: 40px; min-height: 40px; }
+.widget-row .icon-btn:disabled { opacity: .25; }
+.btn.primary-soft { background: var(--tab-on); color: var(--tab-on-text); }
