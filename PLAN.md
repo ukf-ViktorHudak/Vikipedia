@@ -10,7 +10,7 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 - [x] Filmy (TMDB, kto chce vidieť, hodnotenie, kto je na rade, randomizer)
 - [x] Nasadenie cez GitHub Actions na Firebase Hosting
 
-## Fáza 2 – NÁVRH, čaká na schválenie
+## Fáza 2 – SCHVÁLENÁ, programovanie začne po zlúčení redizajnu farieb
 ### Rande 💘
 - Zásobník nápadov: názov, poznámka, typ (doma / vonku), cena (zadarmo / € / €€ / €€€), dĺžka (krátke / pol dňa / celý deň), voliteľne „len pre mňa“ (prekvapenie)
 - Randomizer: vyber filtre (typ, cena, dĺžka) → appka vylosuje nápad, dá sa „ešte raz“ alebo „berieme“
@@ -19,12 +19,11 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 - Počítadlo: „Tento mesiac: 2 rande“ + voliteľný mesačný cieľ (napr. 2), história po mesiacoch
 
 ### Mesačný rozhovor 💬
-- Jeden rozhovor = jeden mesiac (napr. „December 2026“)
-- 4 pevné kroky po sebe: Čo si cením → Čo ma trápi → Čo skúsime zmeniť → Jedna dohoda
-- Každý píše svoje odpovede zvlášť (spôsob zobrazenia – viď otvorená otázka)
-- Posledný krok: spoločne zapíšete jednu dohodu
+- Rozhovor prebieha naživo, appka je len sprievodca (odpovede sa nikam nepíšu)
+- „Začať rozhovor“ → appka ukáže 4 otázky po jednej: Čo si cením → Čo ma trápi → Čo skúsime zmeniť → Jedna dohoda
+- Na konci zapíšete len jednu dohodu (to je jediné, čo sa uloží)
 - Zoznam všetkých dohôd (najnovšie hore), dohodu môžete označiť „plníme“ / „splnené“
-- Pripomienka v appke: ak tento mesiac rozhovor ešte nebol, na úvodnej stránke sa ukáže lístok
+- Pripomienka v appke: ak tento mesiac ešte nie je dohoda, na úvodnej stránke sa ukáže lístok
 
 ### Stav dňa 🌤️
 - Každý si nastaví emoji nálady (napr. 😄 🙂 😐 😴 😔 😤 🤒) + voliteľne krátku vetu („som unavený, dnes radšej doma“)
@@ -33,7 +32,7 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 - Bez histórie (jednoduché); dá sa doplniť neskôr
 
 ### Technika
-- Nové kolekcie vo Firestore: `dates`, `talks`, `agreements`, `status` + pravidlá rovnaké ako vo fáze 1 (prístup len vy dvaja, „len pre mňa“ chránené pravidlami)
+- Nové kolekcie vo Firestore: `dates`, `agreements`, `status` + pravidlá rovnaké ako vo fáze 1 (prístup len vy dvaja, „len pre mňa“ chránené pravidlami)
 - Všetko zadarmo v rámci Spark plánu, nič nové netreba zapínať
 - Nové obrazovky používajú existujúce farebné premenné, takže sa prispôsobia novej palete
 
