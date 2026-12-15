@@ -58,7 +58,7 @@ export function render(el, ctx) {
     const years = [...new Set(sorted.map((m) => m.date.slice(0, 4)))];
     fill(list,
       today.length > 0 && h('section', { class: 'card card-soon stack-tight' },
-        h('h3', { class: 'cat-title' }, '🕰️ V tento deň'),
+        h('h3', { class: 'cat-title' }, 'V tento deň'),
         ...today.map((m) => h('button', { class: 'link-btn left', onclick: () => open(m) }, `${yearsAgo(m.date)}: ${m.title}`))),
       years.map((y) => [h('h3', { class: 'year-title' }, y), ...sorted.filter((m) => m.date.startsWith(y)).map(card)]));
   };

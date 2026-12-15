@@ -93,8 +93,8 @@ function card(ctx, m, all) {
       m.genres?.length ? h('div', { class: 'small muted' }, m.genres.slice(0, 3).join(', ')) : null,
       h('div', { class: 'pills' },
         m.status === 'watched'
-          ? [h('span', { class: 'pill' }, '🎯 vybral(a) ', ctx.name(m.pickedBy)), avg && h('span', { class: 'pill' }, '⭐ ', avg)]
-          : [h('span', { class: 'pill' }, '👀 ', ctx.name(m.wants || 'both')), ...(m.moods || []).map((x) => h('span', { class: 'pill' }, x))])));
+          ? [h('span', { class: 'pill who' }, 'vybral(a) ', ctx.name(m.pickedBy)), avg && h('span', { class: 'pill' }, '★ ', avg)]
+          : [h('span', { class: 'pill who' }, ctx.name(m.wants || 'both')), ...(m.moods || []).map((x) => h('span', { class: 'pill' }, x))])));
 }
 
 function moodPicker(selected) {

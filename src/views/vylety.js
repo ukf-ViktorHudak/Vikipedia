@@ -32,8 +32,8 @@ export function render(el, ctx) {
     fill(body,
       header('vylety', 'Výlety', h('button', { class: 'btn primary', onclick: () => edit() }, '+ Výlet')),
       !trips.length && empty('🗺️', 'Kam pôjdete? Pridajte prvý výlet.'),
-      upcoming.length > 0 && h('h3', { class: 'cat-title' }, '✈️ Plánujeme'), upcoming.map(tripCard),
-      past.length > 0 && h('h3', { class: 'cat-title' }, '📍 Boli sme'), past.map(tripCard));
+      upcoming.length > 0 && h('h3', { class: 'cat-title' }, 'Plánujeme'), upcoming.map(tripCard),
+      past.length > 0 && h('h3', { class: 'cat-title' }, 'Boli sme'), past.map(tripCard));
   };
 
   let detail = null; // { id, dyn } – formulár sa vytvorí raz, aby sa pri písaní nestratil text
@@ -73,7 +73,7 @@ export function render(el, ctx) {
       confirmButton('✕', () => remove('packing', p.id)));
     const groups = [...ctx.whoOptions().map(([v]) => v)].map((w) => {
       const g = items.filter((p) => (p.who || 'both') === w).sort((a, b) => Number(a.done) - Number(b.done) || a.text.localeCompare(b.text, 'sk'));
-      return g.length ? h('section', { class: 'card' }, h('h3', { class: 'cat-title' }, w === 'both' ? '🧳 Spoločné' : `👤 ${ctx.name(w)}`), ...g.map(row)) : null;
+      return g.length ? h('section', { class: 'card' }, h('h3', { class: 'cat-title' }, w === 'both' ? 'Spoločné' : ctx.name(w)), ...g.map(row)) : null;
     });
 
     const addTemplate = async () => {
