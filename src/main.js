@@ -3,7 +3,7 @@ import './styles.css';
 import { icon } from './icons.js';
 import { h, toast, segmented, header } from './ui.js';
 import { login, logout, onUser, redirectResult } from './firebase.js';
-import { setUid, ensureUser, watchUsers, checkAccess, setMyName, exportAll } from './data.js';
+import { setUid, ensureUser, watchUsers, checkAccess, setMyName, setMyTabs, exportAll } from './data.js';
 import { applyTheme, getTheme, setTheme } from './theme.js';
 import * as odkazy from './views/odkazy.js';
 import * as nakup from './views/nakup.js';
@@ -24,10 +24,10 @@ applyTheme();
 
 // Všetky sekcie appky. Tie bez "view" sú označené ako „čoskoro“.
 const SECTIONS = [
-  { id: 'domov', label: 'Domov', view: domov, nav: true },
-  { id: 'odkazy', label: 'Odkazy', view: odkazy, nav: true },
-  { id: 'todo', label: 'To-do', view: todo, nav: true },
-  { id: 'nakup', label: 'Nákup', view: nakup, nav: true },
+  { id: 'domov', label: 'Domov', view: domov },
+  { id: 'odkazy', label: 'Odkazy', view: odkazy, group: 'Každý deň' },
+  { id: 'todo', label: 'To-do', view: todo, group: 'Každý deň' },
+  { id: 'nakup', label: 'Nákup', view: nakup, group: 'Každý deň' },
   { id: 'filmy', label: 'Filmy', view: filmy, group: 'Zábava a plány' },
   { id: 'vylety', view: vylety, label: 'Výlety', group: 'Zábava a plány' },
   { id: 'wishlist', view: wishlist, label: 'Wishlist', group: 'Zábava a plány' },
@@ -74,11 +74,22 @@ function noAccessScreen(user) {
   );
 }
 
+// Spodná lišta: Domov + 3 sekcie, ktoré si každý vyberie + Viac. Uložené pri účte.
+const DEFAULT_TABS = ['odkazy', 'todo', 'nakup'];
+const MAX_TABS = 3;
+function myTabs() {
+  const t = Array.isArray(ctx.me?.tabs) ? ctx.me.tabs.filter((id) => SECTIONS.some((s) => s.id === id && s.group)) : null;
+  return t && t.length ? t.slice(0, MAX_TABS) : DEFAULT_TABS;
+}
+const inNav = (id) => id === 'domov' || myTabs().includes(id);
+
 function shell() {
   const content = h('div', { class: 'content', id: 'content' });
-  const nav = h('nav', { class: 'tabbar' },
-    ...SECTIONS.filter((s) => s.nav).map((s) => h('a', { href: `#/${s.id}`, 'data-id': s.id }, h('span', { class: 'tab-ico' }, icon(s.id)), h('span', {}, s.label))),
-    h('a', { href: '#/viac', 'data-id': 'viac' }, h('span', { class: 'tab-ico' }, icon('viac')), h('span', {}, 'Viac')));
+  const tab = (id, label) => h('a', { href: `#/${id}`, 'data-id': id }, h('span', { class: 'tab-ico' }, icon(id)), h('span', { class: 'tab-label' }, label));
+  const nav = h('nav', { class: 'tabbar', 'aria-label': 'Hlavné menu' },
+    tab('domov', 'Domov'),
+    ...myTabs().map((id) => tab(id, SECTIONS.find((s) => s.id === id).label)),
+    tab('viac', 'Viac'));
   root.replaceChildren(h('div', { class: 'shell' }, content, nav));
 }
 
@@ -90,7 +101,7 @@ function route() {
   if (!content) return;
   document.querySelectorAll('.tabbar a').forEach((a) => {
     const sec = SECTIONS.find((s) => s.id === id);
-    const active = a.dataset.id === id || (a.dataset.id === 'viac' && (!sec || !sec.nav));
+    const active = a.dataset.id === id || (a.dataset.id === 'viac' && (!sec || !inNav(sec.id)));
     a.classList.toggle('active', active);
   });
   const sec = SECTIONS.find((s) => s.id === id);
@@ -117,12 +128,39 @@ function hideEgg(head) {
 function more() {
   return h('div', {},
     hideEgg(header('viac', 'Viac')),
-    ...[...new Set(SECTIONS.map((s) => s.group).filter(Boolean))].map((g) => h('section', { class: 'menu-group' },
+    ...[...new Set(SECTIONS.filter((s) => s.group && !inNav(s.id)).map((s) => s.group))].map((g) => h('section', { class: 'menu-group' },
       h('h2', { class: 'menu-group-title' }, g),
       h('div', { class: 'menu-grid' },
-        ...SECTIONS.filter((s) => s.group === g).map((s) => h('a', { class: 'menu-tile', href: `#/${s.id}` },
+        ...SECTIONS.filter((s) => s.group === g && !inNav(s.id)).map((s) => h('a', { class: 'menu-tile', href: `#/${s.id}` },
           h('span', { class: 'menu-ico' }, icon(s.id, 26)), h('span', {}, s.label)))))),
     h('a', { class: 'menu-row card', href: '#/nastavenia' }, h('span', { class: 'menu-ico small' }, icon('nastavenia', 22)), h('span', { class: 'grow' }, 'Nastavenia'), h('span', { class: 'muted' }, '›')));
+}
+
+function tabsCard() {
+  let picked = [...myTabs()];
+  const box = h('div', { class: 'chips' });
+  const note = h('p', { class: 'muted small' });
+  const draw = () => {
+    note.textContent = `Vyber ${MAX_TABS} sekcie do spodnej lišty (vybrané: ${picked.length}/${MAX_TABS}). Domov a Viac sú tam vždy.`;
+    box.replaceChildren(...SECTIONS.filter((s) => s.group).map((s) => h('button', {
+      type: 'button', class: 'chip' + (picked.includes(s.id) ? ' on' : ''),
+      onclick: () => {
+        if (picked.includes(s.id)) picked = picked.filter((x) => x !== s.id);
+        else if (picked.length < MAX_TABS) picked.push(s.id);
+        else { picked.shift(); picked.push(s.id); }
+        draw();
+      },
+    }, s.label)));
+  };
+  draw();
+  return h('section', { class: 'card stack' },
+    h('h3', {}, 'Spodná lišta'), note, box,
+    h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+      if (picked.length !== MAX_TABS) return toast(`Vyber presne ${MAX_TABS}`);
+      ctx.me = { ...ctx.me, tabs: picked };
+      shell(); location.hash = '#/nastavenia'; route();
+      try { await setMyTabs(picked); toast('Uložené'); } catch (e) { toast('Nepodarilo sa uložiť'); }
+    } }, 'Uložiť lištu'));
 }
 
 function settings() {
@@ -132,6 +170,7 @@ function settings() {
     h('section', { class: 'card stack' },
       h('h3', {}, 'Vzhľad (len na tomto zariadení)'),
       segmented('theme', [['auto', 'Podľa telefónu'], ['light', 'Svetlý'], ['dark', 'Tmavý']], getTheme(), setTheme)),
+    tabsCard(),
     h('section', { class: 'card stack' },
       h('h3', {}, 'Moje meno v appke'),
       h('form', { class: 'row', onsubmit: async (e) => { e.preventDefault(); const v = nameInput.value.trim(); if (v) { await setMyName(v); toast('Uložené'); } } },
@@ -175,7 +214,7 @@ onUser(async (user) => {
     ctx.people = users;
     ctx.me = users.find((u) => u.id === user.uid) || { id: user.uid, name: 'Ja' };
     ctx.partner = users.find((u) => u.id !== user.uid) || null;
-    if (first) { first = false; route(); }
+    if (first) { first = false; shell(); route(); }
   });
 });
 
