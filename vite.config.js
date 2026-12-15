@@ -22,6 +22,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Príjem upozornení na nové odkazy (public/push-sw.js).
+        importScripts: ['push-sw.js'],
         // Do offline pamäte patria aj písma.
         globPatterns: ['**/*.{js,css,html,png,woff2}'],
         // Prihlasovacie stránky Firebase nesmie zachytiť service worker.

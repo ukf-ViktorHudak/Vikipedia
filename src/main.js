@@ -5,6 +5,7 @@ import { h, toast, segmented, header } from './ui.js';
 import { login, logout, onUser, redirectResult } from './firebase.js';
 import { setUid, ensureUser, watchUsers, checkAccess, setMyName, setMyTabs, exportAll } from './data.js';
 import { applyTheme, getTheme, setTheme } from './theme.js';
+import { pushState, enablePush, disablePush, refreshPush } from './push.js';
 import * as odkazy from './views/odkazy.js';
 import * as nakup from './views/nakup.js';
 import * as todo from './views/todo.js';
@@ -171,6 +172,7 @@ function settings() {
       h('h3', {}, 'Vzhľad (len na tomto zariadení)'),
       segmented('theme', [['auto', 'Podľa telefónu'], ['light', 'Svetlý'], ['dark', 'Tmavý']], getTheme(), setTheme)),
     tabsCard(),
+    pushCard(),
     h('section', { class: 'card stack' },
       h('h3', {}, 'Moje meno v appke'),
       h('form', { class: 'row', onsubmit: async (e) => { e.preventDefault(); const v = nameInput.value.trim(); if (v) { await setMyName(v); toast('Uložené'); } } },
@@ -183,6 +185,39 @@ function settings() {
       h('p', { class: 'muted small' }, `Prihlásený ako ${ctx.user.email}`),
       h('button', { class: 'btn danger', onclick: logout }, 'Odhlásiť sa')),
     h('p', { class: 'muted small center' }, 'Údaje o filmoch poskytuje TMDB. Táto appka nie je schválená ani podporovaná TMDB.'));
+}
+
+// Upozornenia na nové odkazy (len na tomto zariadení).
+function pushCard() {
+  const body = h('div', { class: 'stack' });
+  const card = h('section', { class: 'card stack' }, h('h3', {}, '🔔 Upozornenia na nové odkazy'), body);
+  const draw = async () => {
+    const st = await pushState();
+    const note = (t) => h('p', { class: 'muted small' }, t);
+    if (st === 'needs-homescreen') {
+      body.replaceChildren(note('Na iPhone fungujú upozornenia iba v appke pridanej na plochu. V Safari ťukni na Zdieľať → Pridať na plochu a otvor appku odtiaľ.'));
+    } else if (st === 'unsupported') {
+      body.replaceChildren(note('Tento prehliadač upozornenia nepodporuje.'));
+    } else if (st === 'denied') {
+      body.replaceChildren(note('Upozornenia sú zakázané. Na iPhone ich povolíš v Nastaveniach → Upozornenia → Vikipedia.'));
+    } else if (st === 'on') {
+      body.replaceChildren(
+        note('Zapnuté. Keď partner pridá odkaz, príde ti upozornenie (zvyčajne do 10–60 minút).'),
+        h('button', { class: 'btn', onclick: async () => { await disablePush(); toast('Upozornenia vypnuté'); draw(); } }, 'Vypnúť upozornenia'));
+    } else {
+      body.replaceChildren(
+        note('Keď partner pridá odkaz, príde ti upozornenie na toto zariadenie (zvyčajne do 10–60 minút).'),
+        h('button', { class: 'btn primary', onclick: async () => {
+          try { await enablePush(ctx.user.uid); toast('Upozornenia zapnuté 🔔'); } catch (e) {
+            console.warn('[push]', e);
+            toast(e.message === 'denied' ? 'Upozornenia neboli povolené' : 'Nepodarilo sa zapnúť upozornenia');
+          }
+          draw();
+        } }, 'Zapnúť upozornenia'));
+    }
+  };
+  draw();
+  return card;
 }
 
 async function downloadExport() {
@@ -208,6 +243,7 @@ onUser(async (user) => {
   setUid(user.uid);
   ctx.user = user;
   try { await ensureUser(user); } catch (e) { console.warn(e); }
+  refreshPush(user.uid);
   shell();
   let first = true;
   unsubUsers = watchUsers((users) => {
