@@ -11,3 +11,6 @@ export const firebaseConfig = {
 
 // TMDB kľúč (v3). Súkromné, nekomerčné použitie.
 export const TMDB_API_KEY = '136b7322194fb719b61bb6cc314cb23a';
+
+// Verejný kľúč pre upozornenia (Web Push). Nie je tajný – tajná polovica je iba v GitHub secrets.
+export const VAPID_PUBLIC_KEY = 'BPtbpPlh3NWwLZ1eWeRItplkFs8B1iS8-xMTkFtwJkZSH7Usi8o521673xqrCmVGzIYeT4v9AeeD6BokVMArr4o';

@@ -134,5 +134,30 @@ Návrh schválený 14. 12. 2026.
 - [x] Testy výpočtov (`npm run test:calc`)
 - [ ] Po nasadení zadať dátum 5. 10. 2026 v appke (Viktor alebo Vika)
 
+## Upozornenie na nový odkaz 🔔 – NAPROGRAMOVANÉ, čaká na zlúčenie
+Plán schválený 15. 12. 2026: iba odkazy, cez GitHub (s oneskorením), kalendár nerobíme.
+
+### Ako to bude fungovať
+1. Každý si v appke pridanej na plochu (iOS 16.4+) ťukne v nastaveniach „Zapnúť upozornenia“ a povolí ich
+2. Appka uloží „adresu“ telefónu do Firestore (kolekcia `pushSubs`, vidí ju iba jej vlastník a server)
+3. GitHub každých pár minút spustí malý skript: pozrie, či pribudol nový odkaz od posledného behu
+4. Ak áno, pošle druhému upozornenie „📌 Viktor: kúp mlieko“ (odkaz „len pre mňa“ sa nikomu neposiela)
+5. Ťuknutie na upozornenie otvorí Odkazy
+
+### Úprimne
+- Oneskorenie: GitHub sľubuje každých 5 min, v praxi zvyčajne 10–60 min, výnimočne viac
+- GitHub vypne naplánovanú úlohu po 60 dňoch bez zmien v repe → pridám automatické udržiavanie pri živote
+- Repo je verejné, záznamy z behu tiež → skript nikdy nevypíše text odkazu, iba počet
+- Spotreba Firestore: cca 1 000 čítaní denne z 50 000 zadarmo
+
+### Čo urobí Viktor (raz)
+- Pridá do GitHubu tajný kľúč `VAPID_PRIVATE_KEY` (vygenerujem ho, návod krok za krokom)
+- Obaja: appka z plochy → „Zapnúť upozornenia“ → Povoliť
+
+### Technika
+- `public/push-sw.js` (príjem v service workeri), tlačidlo v nastaveniach
+- `scripts/upozornenia.mjs` + `.github/workflows/upozornenia.yml` (`web-push`, `firebase-admin`, existujúci `FIREBASE_SERVICE_ACCOUNT`)
+- Pravidlá Firestore pre `pushSubs` + testy
+
 ## Neskôr
-Push pripomienky (iOS web push), „pridať do kalendára“ (.ics).
+Ranné zhrnutia (úlohy, povinnosti, výlety), „pridať do kalendára“ (.ics) – odložené 14. 12. 2026.

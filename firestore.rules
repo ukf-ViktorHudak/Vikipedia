@@ -155,6 +155,17 @@ service cloud.firestore {
       allow delete: if canSee(resource.data);
     }
 
+    // Adresy telefónov pre upozornenia: každý vidí a mení iba svoje.
+    // Server (GitHub Actions so servisným kľúčom) pravidlá obchádza.
+    match /pushSubs/{id} {
+      allow read, delete: if isMember() && resource.data.owner == request.auth.uid;
+      allow create: if isMember() && request.resource.data.owner == request.auth.uid
+        && request.resource.data.endpoint is string && request.resource.data.keys is map;
+      allow update: if isMember() && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.endpoint is string && request.resource.data.keys is map;
+    }
+
     // Tajné darčeky: vždy súkromné, čítať a meniť ich môže iba autor.
     // Partner ich nevidí ani cez dotaz, ani priamym čítaním.
     match /gifts/{id} {
