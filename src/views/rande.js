@@ -73,7 +73,7 @@ export function render(el, ctx) {
         h('span', { class: 'pill' }, label(PLACES, i.place)),
         h('span', { class: 'pill' }, label(COSTS, i.cost ?? 0)),
         h('span', { class: 'pill' }, label(LENGTHS, i.length)),
-        i.plannedFor && h('span', { class: 'pill due' }, '📅 ', dateText(i.plannedFor)))),
+        i.plannedFor && h('span', { class: 'pill due' }, dateText(i.plannedFor)))),
     h('div', { class: 'row' },
       i.plannedFor
         ? [h('button', { class: 'btn small primary', onclick: () => doneSheet(ctx, i) }, '✓ Bolo'),
@@ -86,8 +86,8 @@ export function render(el, ctx) {
     const rest = ideas.filter((i) => !i.plannedFor).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     if (!ideas.length) return fill(body, empty('💡', 'Zásobník je prázdny. Pridaj prvý nápad na rande!'));
     fill(body,
-      planned.length && h('h3', { class: 'cat-title' }, '📅 Naplánované'), planned.map(ideaCard),
-      rest.length && h('h3', { class: 'cat-title' }, `💡 Zásobník (${rest.length})`), rest.map(ideaCard));
+      planned.length > 0 && h('h3', { class: 'cat-title' }, 'Naplánované'), planned.map(ideaCard),
+      rest.length > 0 && h('h3', { class: 'cat-title' }, `Zásobník (${rest.length})`), rest.map(ideaCard));
   };
 
   const drawRandom = () => {

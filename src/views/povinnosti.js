@@ -33,8 +33,8 @@ export function render(el, ctx) {
       h('button', { class: 'todo-main', type: 'button', onclick: () => edit(ctx, c) },
         h('span', { class: 'todo-title' }, c.title),
         h('span', { class: 'todo-meta' },
-          c.due && h('span', { class: 'pill due' }, '📅 ', dueLabel(c.due)),
-          h('span', { class: 'pill' }, c.mode === 'rotate' ? '🔄 ' : '👤 ', ctx.name(choreWho(c))),
+          c.due && h('span', { class: 'pill due' }, dueLabel(c.due)),
+          h('span', { class: 'pill who' }, c.mode === 'rotate' ? 'Na rade: ' : '', ctx.name(choreWho(c))),
           h('span', { class: 'pill' }, intervalText(c.every))),
         c.last && h('span', { class: 'small muted' }, `Naposledy: ${ctx.name(c.last.by)}, ${dueLabel(c.last.date)}`)),
       h('button', { class: 'btn small primary', onclick: () => markDone(c) }, '✓ Hotovo'));
@@ -48,7 +48,7 @@ export function render(el, ctx) {
     const soon = shown.filter((c) => c.due && daysUntil(c.due) >= 0 && daysUntil(c.due) <= SOON_DAYS);
     const later = shown.filter((c) => !c.due || daysUntil(c.due) > SOON_DAYS);
     fill(list, shown.length
-      ? [group('⏰ Zmeškané', overdue, 'card-overdue'), group('🔥 Teraz', soon, 'card-soon'), group('🗓️ Neskôr', later)]
+      ? [group('Zmeškané', overdue, 'card-overdue'), group('Teraz', soon, 'card-soon'), group('Neskôr', later)]
       : empty('🧽', chores.length ? 'Teraz nemáš nič na práci.' : 'Pridaj prvú povinnosť, napr. vysávanie alebo smeti.'));
 
     // Kto koľko urobil tento mesiac

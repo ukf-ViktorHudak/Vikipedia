@@ -81,7 +81,7 @@ export function render(el, ctx) {
     fill(list,
       ...(todo.length ? groups : [empty('🧺', 'Nič netreba kúpiť.')]),
       done.length ? h('section', { class: 'card muted-card' },
-        h('div', { class: 'row between' }, h('h3', { class: 'cat-title' }, `✔️ V košíku (${done.length})`),
+        h('div', { class: 'row between' }, h('h3', { class: 'cat-title' }, `V košíku (${done.length})`),
           confirmButton('Vymazať kúpené', () => removeMany('shopping', done.map((i) => i.id)), 'btn small')),
         ...done.map(row)) : null);
   };

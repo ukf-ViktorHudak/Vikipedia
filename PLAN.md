@@ -14,7 +14,9 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 - [x] Paleta „Ruža a šalvia“, písma Lora + Nunito, vlastné SVG ikonky (PR #2)
 - [x] Ružová sa nepáčila → paleta „Grafit a obloha“, písma Outfit + Inter (PR #5). **Žiadna ružová.**
 - [x] Odkazy ako nalepovacie papieriky, farba automaticky, rukopisné písmo (PR #9)
-- [ ] Domov s widgetmi (každý si zapne/skryje/zoradí; uložené v users/{uid}.home), spodné menu Domov · Odkazy · To-do · Nákup · Viac, Filmy presunuté do Viac, Viac v skupinách, plávajúce tlačidlo „+“ (PR čaká na zlúčenie)
+- [ ] Domov s widgetmi (každý si zapne/skryje/zoradí; uložené v users/{uid}.home), spodné menu Domov · Odkazy · To-do · Nákup · Viac, Filmy presunuté do Viac, Viac v skupinách, plávajúce tlačidlo „+“ (PR #10, zlúčená)
+- [ ] Prehľadnejšie sekcie: jednotné nadpisy bez emoji, menovky osôb, oprava „0“ v Rande (PR #12, čaká na zlúčenie)
+- [ ] Spodná lišta: plávajúca, aktívna sekcia celá vyfarbená, väčšie tlačidlá; každý si v Nastaveniach vyberie 3 sekcie do lišty (uložené v users/{uid}.tabs), Viac ukazuje len zvyšok (náhľad, čaká na OK, v PR #12)
 
 ## Fáza 2 – HOTOVÁ (PR #3, zlúčená a nasadená 14. 12. 2026)
 ### Rande 💘

@@ -26,7 +26,7 @@ export function render(el, ctx) {
       h('button', { class: 'date-main', type: 'button', onclick: () => mine && editWish(w) },
         h('span', { class: 'todo-title' }, w.title),
         w.note && h('span', { class: 'small muted pre' }, w.note),
-        h('span', { class: 'todo-meta' }, w.price && h('span', { class: 'pill' }, '💶 ', w.price), linkEl(w.link))),
+        h('span', { class: 'todo-meta' }, w.price && h('span', { class: 'pill' }, w.price), linkEl(w.link))),
       mine
         ? h('div', { class: 'row' }, w.received
           ? h('button', { class: 'btn small', onclick: () => update('wishes', w.id, { received: false }) }, 'Vrátiť medzi želania')
@@ -48,7 +48,7 @@ export function render(el, ctx) {
       g.note && h('span', { class: 'small muted pre' }, g.note),
       h('span', { class: 'todo-meta' },
         g.wishId && h('span', { class: 'pill' }, '⭐ z wishlistu'),
-        g.price && h('span', { class: 'pill' }, '💶 ', g.price),
+        g.price && h('span', { class: 'pill' }, g.price),
         linkEl(g.link))),
     confirmButton('✕', () => remove('gifts', g.id)));
 
@@ -62,7 +62,7 @@ export function render(el, ctx) {
       fill(body,
         h('p', { class: 'small muted' }, `${pName()} tieto želania vidí, aby vedel(a), čo ti kúpiť. Neuvidíš, či už niečo kúpil(a).`),
         open.length ? open.map((w) => wishCard(w, true)) : empty('⭐', 'Čo by si chcel(a) dostať? Pridaj prvé želanie.'),
-        got.length > 0 && h('h3', { class: 'cat-title' }, '🎉 Splnené'), got.map((w) => wishCard(w, true)));
+        got.length > 0 && h('h3', { class: 'cat-title' }, 'Splnené'), got.map((w) => wishCard(w, true)));
     } else if (tab === 'theirs') {
       const theirs = wishes.filter((w) => w.owner !== ctx.user.uid && !w.received);
       fill(body,
@@ -74,8 +74,8 @@ export function render(el, ctx) {
       fill(body,
         h('div', { class: 'card secret-note small' }, `🔒 Tento zoznam vidíš iba ty. ${pName()} ho nemôže otvoriť – stráži to databáza, nie len appka.`),
         gifts.length
-          ? [open.length > 0 && h('section', { class: 'card' }, h('h3', { class: 'cat-title' }, '💡 Nápady a plán'), ...open.map(giftRow)),
-            bought.length > 0 && h('section', { class: 'card muted-card' }, h('h3', { class: 'cat-title' }, '✓ Kúpené'), ...bought.map(giftRow))]
+          ? [open.length > 0 && h('section', { class: 'card' }, h('h3', { class: 'cat-title' }, 'Nápady a plán'), ...open.map(giftRow)),
+            bought.length > 0 && h('section', { class: 'card muted-card' }, h('h3', { class: 'cat-title' }, 'Kúpené'), ...bought.map(giftRow))]
           : empty('🎁', 'Sem si zapisuj nápady na darčeky. Nikto iný ich neuvidí.'));
     }
   };

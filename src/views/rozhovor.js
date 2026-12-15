@@ -33,7 +33,7 @@ export function render(el, ctx) {
 
     const sorted = [...agreements].sort((a, b) => (b.month || '').localeCompare(a.month || '') || (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     fill(list,
-      h('h3', { class: 'cat-title' }, '🤝 Naše dohody'),
+      h('h3', { class: 'cat-title' }, 'Naše dohody'),
       sorted.length ? sorted.map((a) => h('article', { class: 'card agreement' + (a.state === 'done' ? ' muted-card' : '') },
         h('div', { class: 'small muted' }, monthName(a.month)),
         h('p', { class: 'agreement-text' }, a.text),

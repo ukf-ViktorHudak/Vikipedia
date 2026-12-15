@@ -42,8 +42,8 @@ export function render(el, ctx) {
       h('button', { class: 'todo-main', type: 'button', onclick: () => edit(ctx, t) },
         h('span', { class: 'todo-title' }, t.title, t.private ? ' 🔒' : ''),
         h('span', { class: 'todo-meta' },
-          t.due && h('span', { class: 'pill due' }, '📅 ', dueLabel(t.due)),
-          h('span', { class: 'pill' }, '👤 ', ctx.name(t.who || 'both')))));
+          t.due && h('span', { class: 'pill due' }, dueLabel(t.due)),
+          h('span', { class: 'pill who' }, ctx.name(t.who || 'both')))));
   };
 
   const draw = () => {
@@ -59,10 +59,10 @@ export function render(el, ctx) {
     const nodate = open.filter((t) => !t.due);
     fill(list,
       ...(open.length ? [
-        group('⏰ Zmeškané', overdue, 'card-overdue'),
-        group('🔥 Čoskoro', soon, 'card-soon'),
-        group('🗓️ Neskôr', later),
-        group('📝 Bez termínu', nodate),
+        group('Zmeškané', overdue, 'card-overdue'),
+        group('Čoskoro', soon, 'card-soon'),
+        group('Neskôr', later),
+        group('Bez termínu', nodate),
       ] : [empty('🎉', 'Všetko hotové!')]),
       done.length ? h('section', { class: 'card muted-card' },
         h('div', { class: 'row between' },
