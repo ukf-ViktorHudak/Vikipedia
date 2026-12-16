@@ -1,5 +1,6 @@
-// Výlety – plánované výlety s odpočtom a zoznamom balenia.
+// Výlety – plánované výlety s odpočtom, zoznamom balenia a vybavovačkami (úlohy z To-do s priečinkom výletu).
 import { h, header, sheet, segmented, confirmButton, empty, fill, toast } from '../ui.js';
+import { todoRow, todoList, editTodo, ownFolders } from './todo.js';
 import { watch, add, update, remove, removeMany, watchSetting, saveSetting } from '../data.js';
 import { tripState, countdown } from '../calc.js';
 
@@ -10,20 +11,32 @@ export function render(el, ctx) {
   let trips = [];
   let packing = [];
   let template = [];
-  let openId = null;
+  let todos = [];
+  let savedFolders = [];
+  let openId = sessionStorage.getItem('openTrip');
+  sessionStorage.removeItem('openTrip');
+  let tab = sessionStorage.getItem('openTripTab') || 'pack';
+  sessionStorage.removeItem('openTripTab');
+  const todoUi = { showDone: false };
+  const tripTodos = (id) => todos.filter((x) => x.tripId === id);
+  const openEdit = (x, tripId) => editTodo(ctx, x, { folders: ownFolders(savedFolders, todos), trips, preset: tripId ? 't:' + tripId : null });
   const body = h('div', { class: 'stack' });
   el.append(body);
 
   const tripCard = (t) => {
     const items = packing.filter((p) => p.tripId === t.id);
     const done = items.filter((p) => p.done).length;
+    const tasks = tripTodos(t.id);
     const state = tripState(t);
     return h('button', { class: 'card trip-card' + (state === 'past' ? ' muted-card' : ''), type: 'button', onclick: () => { openId = t.id; draw(); } },
       h('div', { class: 'row between' },
         h('span', { class: 'todo-title' }, t.title),
         state !== 'past' && h('span', { class: 'pill due' + (state === 'now' ? ' now' : '') }, countdown(t))),
       h('span', { class: 'small muted' }, [t.place, range(t)].filter(Boolean).join(' · ')),
-      items.length > 0 && h('span', { class: 'small' }, `🧳 Zbalené ${done} / ${items.length}`));
+      (items.length > 0 || tasks.length > 0) && h('span', { class: 'small' }, [
+        items.length > 0 && `🧳 Zbalené ${done} / ${items.length}`,
+        tasks.length > 0 && `📋 Vybavené ${tasks.filter((x) => x.done).length} / ${tasks.length}`,
+      ].filter(Boolean).join(' · ')));
   };
 
   const drawList = () => {
@@ -56,12 +69,23 @@ export function render(el, ctx) {
     const hero = h('div');
     const count = h('h3', { class: 'cat-title' });
     const dyn = h('div', { class: 'stack' });
-    detail = { id: t.id, dyn, hero, count };
+    const todoInput = h('input', { class: 'input', placeholder: 'Čo treba vybaviť? (víza, adaptér…)', maxlength: 120, autocomplete: 'off', enterkeyhint: 'done' });
+    const todoForm = h('form', { class: 'add-row', onsubmit: (e) => {
+      e.preventDefault();
+      const title = todoInput.value.trim();
+      if (!title) return;
+      add('todos', { title, due: null, who: 'both', done: false, tripId: t.id, folder: null });
+      todoInput.value = ''; todoInput.focus();
+    } }, todoInput, h('button', { class: 'btn primary' }, 'Pridať'));
+    const todoDyn = h('div', { class: 'stack' });
+    const tabs = h('div');
+    detail = { id: t.id, dyn, hero, count, todoDyn, tabs };
     fill(body,
       h('header', { class: 'page-head' },
         h('button', { class: 'btn small', onclick: () => { openId = null; draw(); } }, '← Výlety'),
         h('button', { class: 'btn small', onclick: () => edit(trips.find((x) => x.id === t.id)) }, 'Upraviť')),
-      hero, count, form, dyn);
+      hero, detail.tabs, h('div', { class: 'stack' + (tab === 'pack' ? '' : ' hidden') }, count, form, dyn),
+      h('div', { class: 'stack' + (tab === 'todo' ? '' : ' hidden') }, todoForm, todoDyn));
   };
 
   const refreshDetail = (t) => {
@@ -87,6 +111,21 @@ export function render(el, ctx) {
       toast('Uložené ako základný zoznam');
     };
     const done = items.filter((p) => p.done).length;
+    const tasks = tripTodos(t.id);
+    const openTasks = tasks.filter((x) => !x.done).length;
+
+    fill(detail.tabs, segmented('tripTab', [['pack', `🧳 Balenie${items.length ? ` (${items.length - done})` : ''}`], ['todo', `📋 Vybavovačky${openTasks ? ` (${openTasks})` : ''}`]], tab, (v) => {
+      tab = v;
+      const [pack, todo] = [...body.children].slice(-2);
+      pack.classList.toggle('hidden', v !== 'pack');
+      todo.classList.toggle('hidden', v !== 'todo');
+    }));
+    const taskRow = (x) => todoRow(x, ctx, { onEdit: (y) => openEdit(y) });
+    fill(detail.todoDyn,
+      tasks.length
+        ? todoList(tasks, taskRow, todoUi, () => refreshDetail(t), 'Všetko vybavené!')
+        : empty('📋', 'Čo treba vybaviť pred cestou? Víza, poistenie, čo kúpiť… Termín a kto to urobí nastavíš ťuknutím na úlohu.'),
+      h('p', { class: 'small muted center' }, `Tieto úlohy vidíte aj v To-do v priečinku ✈️ ${t.title}.`));
 
     fill(detail.hero, h('section', { class: 'card trip-hero stack-tight' },
       h('h1', {}, t.title),
@@ -131,9 +170,10 @@ export function render(el, ctx) {
       h('label', { class: 'field' }, h('span', { class: 'small muted' }, 'Do'), to)),
     note,
     h('button', { class: 'btn primary big' }, 'Uložiť'),
-    t && confirmButton('Zmazať výlet aj zoznam balenia', async () => {
+    t && confirmButton('Zmazať výlet, balenie aj vybavovačky', async () => {
       close(); openId = null;
       await removeMany('packing', packing.filter((p) => p.tripId === t.id).map((p) => p.id));
+      await removeMany('todos', tripTodos(t.id).map((x) => x.id));
       await remove('trips', t.id);
     }, 'btn danger')));
     if (!t) setTimeout(() => title.focus(), 300);
@@ -142,5 +182,7 @@ export function render(el, ctx) {
   const u1 = watch('trips', (v) => { trips = v; draw(); });
   const u2 = watch('packing', (v) => { packing = v; draw(); });
   const u3 = watchSetting('packing', (v) => { template = v.items || []; draw(); });
-  return () => { u1(); u2(); u3(); };
+  const u4 = watch('todos', (v) => { todos = v; draw(); });
+  const u5 = watchSetting('todoFolders', (v) => { savedFolders = v.names || []; });
+  return () => { u1(); u2(); u3(); u4(); u5(); };
 }
