@@ -138,7 +138,7 @@ Návrh schválený 14. 12. 2026.
 ### Pokus 1 – GitHub Actions (PR #13, zlúčený 15. 12. 2026) – NEFUNGOVAL
 - GitHub naplánovanú kontrolu za 13 hodín spustil iba raz → upozornenia nechodili
 
-### Pokus 2 – Cloudflare „poštár“ (schválené 16. 12. 2026) – NAPROGRAMOVANÉ, čaká na zlúčenie
+### Pokus 2 – Cloudflare „poštár“ – HOTOVÉ (PR #14, zlúčené a nasadené 16. 12. 2026, na iPhone funguje)
 - Po uložení odkazu appka hneď zavolá poštára (Cloudflare Worker, bezplatný plán)
 - Poštár si odkaz prečíta z Firestore s prihlásením toho, kto ho pridal (platia pravidlá Firestore, cudzí nič neprečíta)
   a hneď pošle upozornenie partnerovi na všetky jeho zariadenia; odkaz „len pre mňa“ sa neposiela
@@ -147,7 +147,7 @@ Návrh schválený 14. 12. 2026.
 - Limity zadarmo: 100 000 volaní denne, 10 ms výpočtu na volanie; po prekročení nič neplatíte, iba nechodia upozornenia
 - Pomalá kontrola cez GitHub je odstránená
 - [x] Testy pravidiel (18) + logiky poštára, skúška so skúšobnou databázou
-- [ ] Viktor: Cloudflare účet + 2 secrets; obaja „Zapnúť upozornenia“ (ak ešte nie); skúška na iPhone
+- [x] Viktor: Cloudflare účet + 2 secrets; skúška na iPhone – funguje (16. 12. 2026)
 
 ## Neskôr
 Ranné zhrnutia (úlohy, povinnosti, výlety), „pridať do kalendára“ (.ics) – odložené 14. 12. 2026.
