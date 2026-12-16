@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addDays, choreDone, choreWho, money, parseMoney, owedFor, balance, monthlyTotals,
-  tripState, countdown, nextTrip, onThisDay, yearsAgo, fitSize,
+  tripState, countdown, nextTrip, onThisDay, yearsAgo, fitSize, todoFolder, folderChips,
 } from '../src/calc.js';
 
 const D = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 15); };
@@ -89,4 +89,25 @@ test('spolu: roky, mesiace, dni a celkový počet dní', async () => {
   assert.equal(plural(1, ['deň', 'dni', 'dní']), 'deň');
   assert.equal(plural(3, ['deň', 'dni', 'dní']), 'dni');
   assert.equal(plural(0, ['deň', 'dni', 'dní']), 'dní');
+});
+
+test('to-do: úloha patrí do priečinka výletu, vlastného alebo žiadneho', () => {
+  const trips = [{ id: 'jp', title: 'Japonsko', from: '2027-03-20' }];
+  assert.equal(todoFolder({ tripId: 'jp', folder: 'Domov' }, trips), 't:jp');
+  assert.equal(todoFolder({ folder: 'Domov' }, trips), 'f:Domov');
+  assert.equal(todoFolder({ tripId: 'zmazany' }, trips), null);
+  assert.equal(todoFolder({}, trips), null);
+});
+
+test('to-do: priečinky = vlastné + výlety, ktoré ešte len budú', () => {
+  const trips = [
+    { id: 'b', title: 'Tatry', from: '2027-01-10' },
+    { id: 'a', title: 'Japonsko', from: '2026-12-20', to: '2026-12-30' },
+    { id: 'old', title: 'Viedeň', from: '2026-11-01' },
+  ];
+  assert.deepEqual(folderChips(['Práca', 'Domov', 'Domov'], trips, D('2026-12-16')),
+    [['f:Domov', 'Domov'], ['f:Práca', 'Práca'], ['t:a', '✈️ Japonsko'], ['t:b', '✈️ Tatry']]);
+  // počas výletu priečinok ostáva, po ňom zmizne
+  assert.equal(folderChips([], trips, D('2026-12-25')).length, 2);
+  assert.equal(folderChips([], trips, D('2026-12-31')).length, 1);
 });

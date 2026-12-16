@@ -149,5 +149,15 @@ Návrh schválený 14. 12. 2026.
 - [x] Testy pravidiel (18) + logiky poštára, skúška so skúšobnou databázou
 - [x] Viktor: Cloudflare účet + 2 secrets; skúška na iPhone – funguje (16. 12. 2026)
 
+## Priečinky v To-do + vybavovačky k výletom 📁 – NAPROGRAMOVANÉ, čaká na zlúčenie
+Variant C vybraný 16. 12. 2026 (po klikacom náhľade s variantmi A / B / C).
+- [x] V To-do hore priečinky: „Všetko“, vlastné priečinky (napr. Domov, Práca) a každý výlet, ktorý ešte len bude alebo práve prebieha (✈️ Japonsko)
+- [x] Vlastný priečinok sa dá založiť cez „+ Priečinok“ alebo priamo vo formulári novej úlohy („+ Nový priečinok“); premenovať / zmazať cez „✏️ Upraviť priečinok“ (pri zmazaní úlohy ostanú, len bez priečinka)
+- [x] Priečinok výletu vznikne sám; po skončení výletu z To-do zmizne (úlohy ostanú vo výlete aj v „Všetko“)
+- [x] Vo výlete prepínač 🧳 Balenie / 📋 Vybavovačky; vybavovačky sú bežné úlohy (termín, kto, zvýraznenie zmeškaných), rovnaké ako v priečinku výletu v To-do
+- [x] Karta výletu ukazuje „📋 Vybavené x / y“; zmazanie výletu zmaže aj jeho vybavovačky
+- [x] Úlohy majú nové polia `folder` (názov) a `tripId`; zoznam priečinkov je v `settings/todoFolders` – pravidlá Firestore netreba meniť
+- [x] Testy výpočtov (`npm run test:calc`), skúška s lokálnou databázou
+
 ## Neskôr
 Ranné zhrnutia (úlohy, povinnosti, výlety), „pridať do kalendára“ (.ics) – odložené 14. 12. 2026.

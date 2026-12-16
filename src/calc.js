@@ -185,3 +185,28 @@ export function plural(n, [one, few, many]) {
   if (n >= 2 && n <= 4) return few;
   return many;
 }
+
+// ---------- Priečinky v To-do ----------
+
+/**
+ * Do ktorého priečinka patrí úloha: 't:<id výletu>', 'f:<názov>' alebo null (bez priečinka).
+ * Výlet má prednosť; úloha zmazaného alebo neviditeľného výletu je bez priečinka.
+ */
+export function todoFolder(todo, trips) {
+  if (todo.tripId && trips.some((t) => t.id === todo.tripId)) return 't:' + todo.tripId;
+  if (todo.folder) return 'f:' + todo.folder;
+  return null;
+}
+
+/**
+ * Priečinky na prepínanie v To-do: vlastné (podľa abecedy) + výlety, ktoré ešte len budú
+ * alebo práve prebiehajú (najbližší prvý). Výlet, ktorý už bol, priečinok nemá.
+ * Vráti [[kľúč, názov], …].
+ */
+export function folderChips(folders, trips, today = new Date()) {
+  const own = [...new Set(folders)].sort((a, b) => a.localeCompare(b, 'sk')).map((f) => ['f:' + f, f]);
+  const tr = trips.filter((t) => tripState(t, today) !== 'past')
+    .sort((a, b) => (a.from || '9').localeCompare(b.from || '9'))
+    .map((t) => ['t:' + t.id, '✈️ ' + t.title]);
+  return [...own, ...tr];
+}

@@ -391,3 +391,13 @@ input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--primary)
 
 .pill.who { background: var(--tab-on); color: var(--tab-on-text); }
 .muted-card > .row.between { padding-right: 64px; }
+
+/* To-do: priečinky */
+.hidden { display: none !important; }
+.contents { display: contents; }
+.chips.scroll-x { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.chips.scroll-x::-webkit-scrollbar { display: none; }
+.chips.scroll-x .chip { flex: none; white-space: nowrap; }
+.chip.dashed { background: transparent; border: 2px dashed var(--line); }
+.folder-tools { margin-top: 8px; }
+.pill.folder { background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
