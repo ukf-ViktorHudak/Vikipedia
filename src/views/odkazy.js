@@ -1,6 +1,7 @@
 // Odkazy – lístky na chladničke. Zostanú, kým ich niekto nezmaže.
 import { h, header, sheet, confirmButton, privateToggle, empty } from '../ui.js';
 import { watch, add, update, remove } from '../data.js';
+import { notifyNote } from '../push.js';
 
 // Farby papierikov. Každý lístok dostane farbu automaticky podľa svojho ID
 // (stále rovnakú), a dva lístky vedľa seba nikdy nemajú rovnakú farbu.
@@ -57,7 +58,11 @@ function edit(ctx, note) {
       const data = { text: text.value.trim(), private: priv };
       if (!data.text) return;
       close();
-      if (note) await update('notes', note.id, data); else await add('notes', data);
+      if (note) await update('notes', note.id, data);
+      else {
+        const ref = await add('notes', data);
+        if (!data.private) notifyNote(ref.id); // partnerovi hneď príde upozornenie
+      }
     },
   }, text, canPrivate && privateToggle(priv, (v) => { priv = v; }),
   h('button', { class: 'btn primary big' }, 'Uložiť')));

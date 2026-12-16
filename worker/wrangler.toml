@@ -1,0 +1,6 @@
+# „Poštár“ – Cloudflare Worker, ktorý hneď pošle upozornenie na nový odkaz.
+# Nasadzuje ho GitHub Actions (.github/workflows/deploy.yml), bezplatný plán Workers.
+name = "vikipedia-postar"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true

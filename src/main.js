@@ -202,11 +202,11 @@ function pushCard() {
       body.replaceChildren(note('Upozornenia sú zakázané. Na iPhone ich povolíš v Nastaveniach → Upozornenia → Vikipedia.'));
     } else if (st === 'on') {
       body.replaceChildren(
-        note('Zapnuté. Keď partner pridá odkaz, príde ti upozornenie (zvyčajne do 10–60 minút).'),
+        note('Zapnuté. Keď partner pridá odkaz, hneď ti príde upozornenie.'),
         h('button', { class: 'btn', onclick: async () => { await disablePush(); toast('Upozornenia vypnuté'); draw(); } }, 'Vypnúť upozornenia'));
     } else {
       body.replaceChildren(
-        note('Keď partner pridá odkaz, príde ti upozornenie na toto zariadenie (zvyčajne do 10–60 minút).'),
+        note('Keď partner pridá odkaz, hneď ti príde upozornenie na toto zariadenie.'),
         h('button', { class: 'btn primary', onclick: async () => {
           try { await enablePush(ctx.user.uid); toast('Upozornenia zapnuté 🔔'); } catch (e) {
             console.warn('[push]', e);
