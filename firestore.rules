@@ -155,10 +155,10 @@ service cloud.firestore {
       allow delete: if canSee(resource.data);
     }
 
-    // Adresy telefónov pre upozornenia: každý vidí a mení iba svoje.
-    // Server (GitHub Actions so servisným kľúčom) pravidlá obchádza.
+    // Adresy telefónov pre upozornenia: čítať (a zmazať neplatnú) môžete obaja – poštár
+    // ich číta s tokenom toho, kto pridal odkaz. Vytvoriť a meniť môže iba majiteľ.
     match /pushSubs/{id} {
-      allow read, delete: if isMember() && resource.data.owner == request.auth.uid;
+      allow read, delete: if isMember();
       allow create: if isMember() && request.resource.data.owner == request.auth.uid
         && request.resource.data.endpoint is string && request.resource.data.keys is map;
       allow update: if isMember() && resource.data.owner == request.auth.uid

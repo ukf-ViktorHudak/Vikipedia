@@ -3,3 +3,5 @@ dist/
 .firebase/
 *-debug.log
 firebase-export-*/
+.dev.vars
+.wrangler/

@@ -138,17 +138,17 @@ test('fáza 3: povinnosti, výdavky, výlety a spomienky sú spoločné', async 
   await assertSucceeds(getDocs(query(collection(db(B), 'memories'), where('private', '==', false), where('md', '==', '12-14'))));
 });
 
-test('upozornenia: adresu telefónu vidí a mení iba jej majiteľ', async () => {
+test('upozornenia: adresu vytvorí a zmení iba majiteľ, čítať ju môžu obaja, cudzí nič', async () => {
   const sub = { endpoint: 'https://push.example/1', keys: { p256dh: 'x', auth: 'y' } };
   await assertSucceeds(setDoc(doc(db(A), 'pushSubs/a1'), { ...sub, owner: A.uid }));
   await assertFails(setDoc(doc(db(B), 'pushSubs/b1'), { ...sub, owner: A.uid }));
-  await assertFails(getDoc(doc(db(B), 'pushSubs/a1')));
   await assertFails(setDoc(doc(db(B), 'pushSubs/a1'), { ...sub, owner: B.uid }));
-  await assertFails(deleteDoc(doc(db(B), 'pushSubs/a1')));
-  await assertFails(getDocs(collection(db(B), 'pushSubs')));
+  await assertSucceeds(getDoc(doc(db(B), 'pushSubs/a1')));
+  await assertSucceeds(getDocs(collection(db(B), 'pushSubs')));
   await assertFails(setDoc(doc(db(X), 'pushSubs/x1'), { ...sub, owner: X.uid }));
-  await assertSucceeds(getDoc(doc(db(A), 'pushSubs/a1')));
-  await assertSucceeds(deleteDoc(doc(db(A), 'pushSubs/a1')));
+  await assertFails(getDoc(doc(db(X), 'pushSubs/a1')));
+  await assertFails(deleteDoc(doc(db(X), 'pushSubs/a1')));
+  await assertSucceeds(deleteDoc(doc(db(B), 'pushSubs/a1')));
 });
 
 test('upozornenia: stav servera appka nečíta ani nemení', async () => {

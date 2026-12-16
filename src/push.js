@@ -1,6 +1,6 @@
 // Upozornenia na nové odkazy (Web Push). Posiela ich GitHub Actions (scripts/upozornenia.mjs).
 import { doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from './firebase.js';
+import { db, auth } from './firebase.js';
 import { VAPID_PUBLIC_KEY } from './config.js';
 
 const isStandalone = () =>
@@ -58,6 +58,22 @@ export async function refreshPush(uid) {
     const json = (await reg.pushManager.getSubscription()).toJSON();
     await setDoc(doc(db, 'pushSubs', await subId(json.endpoint)), {
       owner: uid, endpoint: json.endpoint, keys: json.keys, device: isIOS() ? 'iPhone' : 'počítač', updatedAt: serverTimestamp(),
+    });
+  } catch (e) { console.warn('[push]', e); }
+}
+
+// Adresa „poštára“ (Cloudflare Worker). Doplní ju GitHub Actions pri nasadení.
+const POSTAR_URL = import.meta.env.VITE_POSTAR_URL || '';
+
+/** Povie poštárovi, že pribudol odkaz – ten hneď pošle upozornenie partnerovi. */
+export async function notifyNote(noteId) {
+  if (!POSTAR_URL || !auth.currentUser) return;
+  try {
+    const token = await auth.currentUser.getIdToken();
+    await fetch(`${POSTAR_URL}/odkaz`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ noteId }),
     });
   } catch (e) { console.warn('[push]', e); }
 }
