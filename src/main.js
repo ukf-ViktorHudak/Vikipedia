@@ -20,6 +20,7 @@ import * as vydavky from './views/vydavky.js';
 import * as vylety from './views/vylety.js';
 import * as wishlist from './views/wishlist.js';
 import * as spomienky from './views/spomienky.js';
+import * as spolu from './views/spolu.js';
 import * as viac from './views/viac.js';
 import * as domov from './views/domov.js';
 
@@ -116,7 +117,17 @@ function shell() {
     tab('domov', 'Domov'),
     ...myTabs().map((id) => tab(id, SECTIONS.find((s) => s.id === id).label)),
     tab('viac', 'Viac'));
-  root.replaceChildren(h('div', { class: 'shell' }, content, h('div', { class: 'tabbar' }, nav,
+  const brand = h('div', { class: 'side-brand' }, face('both', 40), h('strong', {}, 'Vikipedia'));
+  spolu.secretTap(brand, spolu.open);
+  const groups = [...new Set(SECTIONS.filter((s) => s.group).map((s) => s.group))];
+  const link = (id, label) => h('a', { href: `#/${id}`, 'data-id': id }, icon(id, 21), h('span', {}, label));
+  // Na PC je namiesto spodnej lišty bočné menu so všetkými sekciami (prepína sa v styles.css).
+  const side = h('aside', { class: 'side' }, brand,
+    h('button', { type: 'button', class: 'side-add', onclick: onPlus }, icon('plus', 22), 'Pridať'),
+    h('nav', { 'aria-label': 'Všetky sekcie' }, link('domov', 'Domov'),
+      ...groups.map((g) => [h('p', {}, g), ...SECTIONS.filter((s) => s.group === g).map((s) => link(s.id, s.label))]),
+      h('p', {}, 'Appka'), link('nastavenia', 'Nastavenia')));
+  root.replaceChildren(h('div', { class: 'shell' }, side, content, h('div', { class: 'tabbar' }, nav,
     h('button', { type: 'button', class: 'plus', 'aria-label': 'Pridať', onclick: onPlus }, icon('plus', 30)))));
 }
 
@@ -126,7 +137,7 @@ function route() {
   if (cleanup) { cleanup(); cleanup = null; }
   const content = document.getElementById('content');
   if (!content) return;
-  document.querySelectorAll('.tabbar a').forEach((a) => {
+  document.querySelectorAll('.tabbar a, .side a').forEach((a) => {
     const sec = SECTIONS.find((s) => s.id === id);
     const active = a.dataset.id === id || (a.dataset.id === 'viac' && (!sec || !inNav(sec.id)));
     a.classList.toggle('active', active);
@@ -135,6 +146,7 @@ function route() {
   const sec = SECTIONS.find((s) => s.id === id);
   // V sekciách z „Viac“ je v hlavičke cesta späť.
   content.classList.toggle('sub', id === 'nastavenia' || (!!sec && !inNav(id)));
+  content.dataset.sec = id;
   content.scrollTop = 0;
   window.scrollTo(0, 0);
   if (sec?.view) {
@@ -193,7 +205,7 @@ function tabsCard() {
 
 function settings() {
   const nameInput = h('input', { class: 'input', value: ctx.me?.name || '', maxlength: 30 });
-  const box = h('div', { class: 'stack' });
+  const box = h('div', { class: 'stack cols cards' });
   fill(box,
     header('nastavenia', 'Nastavenia'),
     h('section', { class: 'card stack' },

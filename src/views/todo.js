@@ -108,7 +108,7 @@ export function render(el, ctx) {
   const chipsBox = h('div');
   const sub = h('p', { class: 'sub' });
   const tools = h('div');
-  const list = h('div', { class: 'stack' });
+  const list = h('div', { class: 'stack cols' });
   const folders = () => ownFolders(saved, todos);
   const openEdit = (t) => editTodo(ctx, t, { folders: folders(), trips });
   el.append(

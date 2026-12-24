@@ -54,7 +54,7 @@ export function render(el, ctx) {
   const filters = { place: 'any', cost: 'any', length: 'any', mood: 'any' };
 
   const counter = h('div');
-  const body = h('div', { class: 'stack' });
+  const body = h('div', { class: 'stack cols' });
   el.append(
     header('rande', 'Rande', h('button', { class: 'btn primary', onclick: () => edit(ctx) }, '+ Nápad'), counter,
       segmented('tab', [['ideas', 'Nápady'], ['random', 'Vylosovať'], ['history', 'Boli sme']], tab, (v) => { tab = v; draw(); })),

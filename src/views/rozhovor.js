@@ -21,7 +21,7 @@ export function render(el, ctx) {
   let loaded = false;
   const sub = h('p', { class: 'sub' });
   const start = h('button', { class: 'btn big', type: 'button', onclick: () => guide(ctx) });
-  const list = h('div', { class: 'stack' });
+  const list = h('div', { class: 'stack cols' });
   el.append(
     header('rozhovor', 'Rozhovor', sub,
       h('p', { class: 'sub small' }, 'Sadnite si spolu a odložte telefóny. Appka vás prevedie štyrmi otázkami, uloží sa iba dohoda.'), start,
