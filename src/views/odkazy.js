@@ -2,6 +2,8 @@
 import { h, header, sheet, confirmButton, privateToggle, empty } from '../ui.js';
 import { watch, add, update, remove } from '../data.js';
 import { notifyNote } from '../push.js';
+import { face } from '../faces.js';
+import { icon } from '../icons.js';
 
 // Farby papierikov. Každý lístok dostane farbu automaticky podľa svojho ID
 // (stále rovnakú), a dva lístky vedľa seba nikdy nemajú rovnakú farbu.
@@ -30,7 +32,7 @@ export const tilt = (id) => ((hash(id + 't') % 61) - 30) / 10;
 export function render(el, ctx) {
   const list = h('div', { class: 'notes-grid' });
   el.append(
-    header('odkazy', 'Odkazy', h('button', { class: 'btn primary', onclick: () => edit(ctx) }, '+ Nový')),
+    header('odkazy', 'Odkazy', h('p', { class: 'sub' }, 'Visia tu, kým ich niekto nezvesí')),
     list);
 
   return watch('notes', (notes) => {
@@ -42,16 +44,21 @@ export function render(el, ctx) {
     },
       h('p', { class: 'note-text' }, n.text),
       h('footer', {},
-        h('span', { class: 'small' }, n.private ? '🔒 ' : '', ctx.name(n.owner)),
+        h('span', { class: 'row' }, face(n.owner, 30), n.private && icon('zamok', 17)),
         confirmButton('✕', () => remove('notes', n.id))))));
   });
 }
 
 function edit(ctx, note) {
+  const close = sheet('Upraviť odkaz', noteForm(ctx, note, () => close()));
+}
+
+/** Formulár odkazu (používa ho aj veľké plus). */
+export function noteForm(ctx, note, close) {
   let priv = note?.private || false;
   const text = h('textarea', { class: 'input', rows: 4, maxlength: 500, placeholder: 'Napíš odkaz…', required: true }, note?.text || '');
   const canPrivate = !note || note.owner === ctx.user.uid;
-  const close = sheet(note ? 'Upraviť odkaz' : 'Nový odkaz', h('form', {
+  const form = h('form', {
     class: 'stack',
     onsubmit: async (e) => {
       e.preventDefault();
@@ -65,6 +72,7 @@ function edit(ctx, note) {
       }
     },
   }, text, canPrivate && privateToggle(priv, (v) => { priv = v; }),
-  h('button', { class: 'btn primary big' }, 'Uložiť')));
+  h('button', { class: 'btn primary big' }, note ? 'Uložiť' : 'Nalepiť na chladničku'));
   setTimeout(() => text.focus(), 300);
+  return form;
 }

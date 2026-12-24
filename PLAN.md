@@ -18,6 +18,24 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 - [ ] Prehľadnejšie sekcie: jednotné nadpisy bez emoji, menovky osôb, oprava „0“ v Rande (PR #12, čaká na zlúčenie)
 - [ ] Spodná lišta: plávajúca, aktívna sekcia celá vyfarbená, väčšie tlačidlá; každý si v Nastaveniach vyberie 3 sekcie do lišty (uložené v users/{uid}.tabs), Viac ukazuje len zvyšok (náhľad, čaká na OK, v PR #12)
 
+## Nový vzhľad „Modrá a oranžová“ 🟦🟧
+Audit a klikací náhľad schválené 24. 12. 2026 (vybraná paleta modrá + oranžová, bez ružovej). Dáta sa nemenia.
+
+### Prvá časť – NAPROGRAMOVANÁ, čaká na zlúčenie
+- [x] Paleta, písma Gabarito + Figtree (lístky ostávajú rukopisné), farebná hlavička v každej sekcii
+- [x] Tváre: každý má svoj tvar a farbu, výraz ukazuje dnešný Stav dňa; všade ukazujú, koho sa vec týka. V Nastaveniach sa dajú vymeniť (`settings/faces`)
+- [x] Spodná lišta s veľkým plusom: pridá úlohu, nákup, odkaz alebo výdavok odkiaľkoľvek; v ostatných sekciách pridá vec do danej sekcie
+- [x] Domov: „Dnes ťa čaká“ (úlohy + povinnosti spolu), farebné bloky, nový widget „Najbližšie rande“
+- [x] To-do: jeden rad prepínačov, okrúhle odškrtávanie, „Späť“ po odškrtnutí
+- [x] Nákup: jeden súvislý zoznam, podržaním sa vec upraví / zmaže, kategória sa zapamätá, „Späť“ po vyprázdnení košíka
+- [x] Opravené nečitateľné štítky pri zmeškaných úlohách a povinnostiach
+- [ ] Skúška na iPhone po nasadení (hlavne farba pruhu s hodinami hore)
+
+### Druhá časť – ČAKÁ
+- [ ] Filmy (plagáty), Výdavky (hojdačka), Výlety (veľký odpočet), Rande, Wishlist, Rozhovor, Spomienky, Povinnosti
+- [ ] Viac so živými údajmi v blokoch
+- [ ] Prihlásenie a ikona appky (teraz ešte ružové), emoji nahradiť ikonkami, texty bez „(a)“
+
 ## Fáza 2 – HOTOVÁ (PR #3, zlúčená a nasadená 14. 12. 2026)
 ### Rande 💘
 - Zásobník nápadov: názov, poznámka, typ (doma / vonku), cena (zadarmo / € / €€ / €€€), dĺžka (krátke / pol dňa / celý deň), voliteľne „len pre mňa“ (prekvapenie)
@@ -128,7 +146,7 @@ Plán schválený 14. 12. 2026.
 
 ## Easter egg: ako dlho sme spolu 💙 – NAPROGRAMOVANÉ, čaká na zlúčenie
 Návrh schválený 14. 12. 2026.
-- [x] Skryté: v sekcii „Viac“ 5× rýchlo ťuknúť na ikonku pri nadpise
+- [x] Skryté: v sekcii „Viac“ 5× rýchlo ťuknúť na nadpis „Viac“
 - [x] Okno so srdiečkami: roky, mesiace, dni + dni celkom + najbližší míľnik (každých 100 dní alebo výročie)
 - [x] Dátum začiatku sa zadá v appke, uloží sa vo Firestore (`settings/couple`), nie v kóde; zmeniť ho môžu obaja
 - [x] Testy výpočtov (`npm run test:calc`)
@@ -149,7 +167,7 @@ Návrh schválený 14. 12. 2026.
 - [x] Testy pravidiel (18) + logiky poštára, skúška so skúšobnou databázou
 - [x] Viktor: Cloudflare účet + 2 secrets; skúška na iPhone – funguje (16. 12. 2026)
 
-## Priečinky v To-do + vybavovačky k výletom 📁 – NAPROGRAMOVANÉ, čaká na zlúčenie
+## Priečinky v To-do + vybavovačky k výletom 📁 – HOTOVÉ (PR #16, zlúčené 16. 12. 2026)
 Variant C vybraný 16. 12. 2026 (po klikacom náhľade s variantmi A / B / C).
 - [x] V To-do hore priečinky: „Všetko“, vlastné priečinky (napr. Domov, Práca) a každý výlet, ktorý ešte len bude alebo práve prebieha (✈️ Japonsko)
 - [x] Vlastný priečinok sa dá založiť cez „+ Priečinok“ alebo priamo vo formulári novej úlohy („+ Nový priečinok“); premenovať / zmazať cez „✏️ Upraviť priečinok“ (pri zmazaní úlohy ostanú, len bez priečinka)

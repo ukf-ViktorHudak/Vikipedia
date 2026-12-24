@@ -3,6 +3,7 @@ import { h, header, sheet, segmented, choice, confirmButton, empty, fill, isoDat
 import { watch, add, update, remove } from '../data.js';
 import { money, parseMoney, owedFor, balance, monthlyTotals } from '../calc.js';
 import { monthKey, monthName } from './rande.js';
+import { facePicker } from '../faces.js';
 
 export const CATS = [
   ['jedlo', '🍝 Jedlo'],
@@ -32,7 +33,7 @@ export function render(el, ctx) {
       : b > 0 ? `${p} ti dlží ${money(b)}` : `${p} má u teba ${money(-b)}`;
     fill(top, h('div', { class: 'card status-card' + (b === 0 ? ' balance-ok' : '') },
       h('div', { class: 'status-emoji' }, b === 0 ? '🤝' : '💶'),
-      h('div', { class: 'grow stack-tight' }, h('div', { class: 'strong' }, text),
+      h('div', { class: 'grow stack-tight' }, h('div', { class: 'strong' }, text.replace(' €', '\u00a0€')),
         h('div', { class: 'small muted' }, 'Bilancia všetkých výdavkov')),
       b !== 0 && ctx.partner && h('button', { class: 'btn small', onclick: () => settle(ctx, b) }, 'Vyrovnať')));
   };
@@ -51,7 +52,7 @@ export function render(el, ctx) {
   };
 
   const drawList = () => {
-    if (!items.length) return fill(body, empty('🧾', 'Zatiaľ žiadne výdavky. Ťukni na „+ Výdavok“.'));
+    if (!items.length) return fill(body, empty('🧾', 'Zatiaľ žiadne výdavky. Prvý pridáš cez plus dole.'));
     const sorted = [...items].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     const months = [...new Set(sorted.map((e) => e.date.slice(0, 7)))];
     fill(body, months.map((m) => h('section', { class: 'card' },
@@ -91,6 +92,11 @@ function settle(ctx, b) {
 }
 
 function edit(ctx, e) {
+  const close = sheet(e ? 'Upraviť výdavok' : 'Nový výdavok', expenseForm(ctx, e, () => close()));
+}
+
+/** Formulár výdavku (používa ho aj veľké plus). */
+export function expenseForm(ctx, e, close) {
   const people = [ctx.me, ctx.partner].filter(Boolean);
   let paidBy = e?.paidBy || ctx.user.uid;
   let category = e?.category || 'jedlo';
@@ -103,7 +109,7 @@ function edit(ctx, e) {
   const drawCustom = () => fill(customBox, split === 'custom' && custom);
   drawCustom();
   const err = h('p', { class: 'error' });
-  const close = sheet(e ? 'Upraviť výdavok' : 'Nový výdavok', h('form', {
+  const form = h('form', {
     class: 'stack',
     onsubmit: async (ev) => {
       ev.preventDefault();
@@ -119,7 +125,7 @@ function edit(ctx, e) {
     },
   },
   amount, title,
-  h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto platil'), segmented('paid', people.map((p) => [p.id, p.name]), paidBy, (v) => { paidBy = v; })),
+  h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto platil'), facePicker(people.map((p) => [p.id, p.name]), paidBy, (v) => { paidBy = v; })),
   h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Ako to rozdeliť'),
     choice([['half', 'Napoly'], ['other', 'Celé za druhého'], ['self', 'Len pre seba'], ['custom', 'Inak']], split, (v) => { split = v; drawCustom(); }),
     customBox),
@@ -127,6 +133,7 @@ function edit(ctx, e) {
   h('label', { class: 'field' }, h('span', { class: 'small muted' }, 'Dátum'), date),
   err,
   h('button', { class: 'btn primary big' }, 'Uložiť'),
-  e && confirmButton('Zmazať výdavok', () => { close(); remove('expenses', e.id); }, 'btn danger')));
+  e && confirmButton('Zmazať výdavok', () => { close(); remove('expenses', e.id); }, 'btn danger'));
   if (!e) setTimeout(() => amount.focus(), 300);
+  return form;
 }

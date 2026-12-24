@@ -5,6 +5,14 @@ import { INTERVALS, choreDone, choreWho } from '../calc.js';
 import { daysUntil, dueLabel, SOON_DAYS } from './todo.js';
 import { monthKey } from './rande.js';
 
+/** Označí povinnosť ako hotovú: nový termín, prípadne je na rade ten druhý. */
+export async function markDone(ctx, c) {
+  const people = [ctx.me?.id, ctx.partner?.id].filter(Boolean);
+  await update('chores', c.id, choreDone(c, ctx.user.uid, people));
+  add('choreLog', { choreId: c.id, title: c.title, by: ctx.user.uid, date: isoDate() });
+  toast('Hotovo');
+}
+
 export function render(el, ctx) {
   let chores = [];
   let log = [];
@@ -19,13 +27,6 @@ export function render(el, ctx) {
 
   const intervalText = (n) => INTERVALS.find(([d]) => d === n)?.[1] || `Každých ${n} dní`;
 
-  const markDone = async (c) => {
-    const people = [ctx.me?.id, ctx.partner?.id].filter(Boolean);
-    await update('chores', c.id, choreDone(c, ctx.user.uid, people));
-    add('choreLog', { choreId: c.id, title: c.title, by: ctx.user.uid, date: isoDate() });
-    toast('Hotovo! 🧹');
-  };
-
   const row = (c) => {
     const n = c.due ? daysUntil(c.due) : null;
     const state = n == null ? '' : n < 0 ? ' overdue' : n <= SOON_DAYS ? ' soon' : '';
@@ -37,7 +38,7 @@ export function render(el, ctx) {
           h('span', { class: 'pill who' }, c.mode === 'rotate' ? 'Na rade: ' : '', ctx.name(choreWho(c))),
           h('span', { class: 'pill' }, intervalText(c.every))),
         c.last && h('span', { class: 'small muted' }, `Naposledy: ${ctx.name(c.last.by)}, ${dueLabel(c.last.date)}`)),
-      h('button', { class: 'btn small primary', onclick: () => markDone(c) }, '✓ Hotovo'));
+      h('button', { class: 'btn small primary', onclick: () => markDone(ctx, c) }, '✓ Hotovo'));
   };
 
   const draw = () => {

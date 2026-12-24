@@ -107,6 +107,9 @@ export function bumpFreq(name, category) {
   return setDoc(doc(db, 'shoppingFreq', freqId(name)),
     { name: name.trim(), category, count: increment(1) }, { merge: true });
 }
+/** Zapamätá si správnu kategóriu veci (bez zmeny počítadla). */
+export const setFreqCategory = (name, category) => setDoc(doc(db, 'shoppingFreq', freqId(name)),
+  { name: name.trim(), category }, { merge: true });
 export function watchFreq(cb) {
   return onSnapshot(collection(db, 'shoppingFreq'), (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))));
 }

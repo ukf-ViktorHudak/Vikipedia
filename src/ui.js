@@ -1,5 +1,5 @@
 // Malé pomôcky na tvorbu HTML bez frameworku.
-import { icon, hasIcon } from './icons.js';
+import { icon } from './icons.js';
 
 /** h('button', { class: 'x', onclick: fn }, 'Text', ...) */
 export function h(tag, props = {}, ...children) {
@@ -19,11 +19,14 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
-export function toast(msg) {
-  const t = h('div', { class: 'toast' }, msg);
+/** Krátka správa dole. undo = funkcia pre tlačidlo „Späť“ (nepovinné). */
+export function toast(msg, undo) {
+  document.querySelectorAll('.toast').forEach((x) => x.remove());
+  const t = h('div', { class: 'toast', role: 'status' }, msg,
+    undo && h('button', { type: 'button', onclick: () => { undo(); t.remove(); } }, 'Späť'));
   document.body.append(t);
   setTimeout(() => t.classList.add('show'), 10);
-  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2500);
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, undo ? 4500 : 2500);
 }
 
 /** Tlačidlo, ktoré treba ťuknúť dvakrát (namiesto otravného potvrdzovacieho okna). */
@@ -44,12 +47,13 @@ export function confirmButton(label, onConfirm, cls = 'icon-btn') {
   return b;
 }
 
-/** Spodný panel (bottom sheet) s formulárom. Vráti funkciu na zatvorenie. */
-export function sheet(title, content) {
-  const close = () => { wrap.classList.remove('open'); setTimeout(() => wrap.remove(), 250); };
+/** Spodný panel (bottom sheet) s formulárom. Vráti funkciu na zatvorenie; onClose sa zavolá pri každom zatvorení. */
+export function sheet(title, content, onClose) {
+  let closed = false;
+  const close = () => { if (closed) return; closed = true; onClose?.(); wrap.classList.remove('open'); setTimeout(() => wrap.remove(), 250); };
   const wrap = h('div', { class: 'sheet-wrap', onclick: (e) => { if (e.target === wrap) close(); } },
     h('div', { class: 'sheet', role: 'dialog', 'aria-label': title },
-      h('div', { class: 'sheet-head' }, h('h2', {}, title), h('button', { class: 'icon-btn', type: 'button', onclick: close, 'aria-label': 'Zavrieť' }, '✕')),
+      h('div', { class: 'sheet-head' }, h('h2', {}, title), h('button', { class: 'sheet-x', type: 'button', onclick: close, 'aria-label': 'Zavrieť' }, '✕')),
       content));
   document.body.append(wrap);
   requestAnimationFrame(() => wrap.classList.add('open'));
@@ -78,8 +82,18 @@ export function privateToggle(checked, onChange) {
 
 export const empty = (emoji, text) => h('div', { class: 'empty' }, h('div', { class: 'empty-emoji' }, emoji), h('p', {}, text));
 
-export function header(ico, title, ...extra) {
-  return h('header', { class: 'page-head' }, h('h1', {}, h('span', { class: 'head-ico' }, hasIcon(ico) ? icon(ico, 22) : ico), title), ...extra);
+// Sekcie bez farebnej hlavičky.
+const PLAIN = ['viac', 'nastavenia'];
+
+/**
+ * Hlavička sekcie: farebné pole s veľkým názvom. Farba je premenná --s-<id> v styles.css.
+ * Tlačidlo „+ Nová…“ sa neukazuje, spúšťa ho veľké plus v spodnej lište (main.js).
+ */
+export function header(id, title, ...extra) {
+  extra.filter((x) => x instanceof HTMLElement && x.matches('.btn.primary')).forEach((b) => b.classList.add('head-add'));
+  return h('header', { class: 'sec-head' + (PLAIN.includes(id) ? ' plain' : ''), style: `--k: var(--s-${id}, var(--s-todo))` },
+    h('a', { class: 'back', href: '#/viac' }, icon('back', 20), 'Viac'),
+    h('h1', {}, title), ...extra);
 }
 
 /** Dátum ako 'YYYY-MM-DD' v miestnom čase. */
