@@ -53,7 +53,7 @@ export function render(el, ctx) {
     const past = trips.filter((t) => tripState(t) === 'past').sort((a, b) => b.from.localeCompare(a.from));
     fill(body,
       header('vylety', 'Výlety', h('button', { class: 'btn primary', onclick: () => edit() }, '+ Výlet')),
-      !trips.length && loaded && empty('Kam pôjdete? Prvý výlet pridáš cez plus dole.'),
+      !trips.length && loaded && empty('Kam pôjdete? Prvý výlet pridáš cez plus.'),
       upcoming.length > 0 && h('div', { class: 'home-grid' }, ...upcoming.map((t, i) => tripBlock(t, i === 0))),
       past.length > 0 && h('section', {}, h('h2', { class: 'group-title' }, 'Boli sme'),
         ...past.map((t) => h('div', { class: 'todo-row' }, h('button', { class: 'todo-main', type: 'button', onclick: () => open(t) },
@@ -78,7 +78,7 @@ export function render(el, ctx) {
     } }, h('div', { class: 'add-row' }, input, h('button', { class: 'btn primary' }, 'Pridať')),
     facePicker(ctx.whoOptions().map(([v, l]) => [v, v === 'both' ? 'Spoločné' : l]), who, (v) => { who = v; }));
     const head = h('div');
-    const dyn = h('div', { class: 'stack' });
+    const dyn = h('div', { class: 'stack cols' });
     const todoInput = h('input', { class: 'input', placeholder: 'Čo treba vybaviť?', maxlength: 120, autocomplete: 'off', enterkeyhint: 'done' });
     const todoForm = h('form', { class: 'add-row', onsubmit: (e) => {
       e.preventDefault();
@@ -87,7 +87,7 @@ export function render(el, ctx) {
       add('todos', { title, due: null, who: 'both', done: false, tripId: t.id, folder: null });
       todoInput.value = ''; todoInput.focus();
     } }, todoInput, h('button', { class: 'btn primary' }, 'Pridať'));
-    const todoDyn = h('div', { class: 'stack' });
+    const todoDyn = h('div', { class: 'stack cols' });
     const pack = h('div', { class: 'stack' }, form, dyn);
     const todo = h('div', { class: 'stack' }, todoForm, todoDyn);
     detail = { id: t.id, dyn, head, todoDyn, pack, todo, focus: () => (tab === 'pack' ? input : todoInput).focus() };

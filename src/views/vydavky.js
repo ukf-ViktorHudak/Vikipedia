@@ -34,7 +34,7 @@ export function render(el, ctx) {
   let tab = 'list';
   const saw = seesaw(ctx);
   const top = h('div', { class: 'saw-text' });
-  const body = h('div', { class: 'stack' });
+  const body = h('div', { class: 'stack cols' });
   el.append(
     header('vydavky', 'Výdavky', h('button', { class: 'btn primary', onclick: () => edit(ctx) }, '+ Výdavok'), saw.el, top),
     segmented('tab', [['list', 'Zoznam'], ['months', 'Po mesiacoch']], tab, (v) => { tab = v; draw(); }),
@@ -61,7 +61,7 @@ export function render(el, ctx) {
   };
 
   const drawList = () => {
-    if (!items.length) return fill(body, empty('Zatiaľ žiadne výdavky. Prvý pridáš cez plus dole.'));
+    if (!items.length) return fill(body, empty('Zatiaľ žiadne výdavky. Prvý pridáš cez plus.'));
     const sorted = [...items].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     const months = [...new Set(sorted.map((e) => e.date.slice(0, 7)))];
     fill(body, months.map((m) => h('section', {},

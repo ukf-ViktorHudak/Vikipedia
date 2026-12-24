@@ -24,7 +24,7 @@ export function render(el, ctx) {
   let log = [];
   let filter = localStorage.getItem('choreFilter') || 'all';
   const stats = h('div');
-  const list = h('div', { class: 'stack' });
+  const list = h('div', { class: 'stack cols' });
   el.append(
     header('povinnosti', 'Povinnosti', h('button', { class: 'btn primary', onclick: () => edit(ctx) }, '+ Nová'), stats,
       segmented('f', [['all', 'Všetky'], ['mine', 'Moje']], filter, (v) => { filter = v; localStorage.setItem('choreFilter', v); draw(); })),

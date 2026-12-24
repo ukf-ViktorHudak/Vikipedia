@@ -62,7 +62,8 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--bg); color: var(--text); overflow-x: clip; }
+/* Pozadie stránky je vidno len pod pruhom s hodinami; --bar nastavuje theme.js. */
+html, body { margin: 0; background: var(--bar, var(--hero)); color: var(--text); overflow-x: clip; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 body { min-height: 100dvh; font-size: 16px; line-height: 1.4; }
@@ -70,7 +71,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3 { margin: 0; font-family: var(--font-head); font-weight: 700; letter-spacing: -.015em; }
 p { margin: 0; }
 
-.shell { min-height: 100dvh; }
+.shell { min-height: 100dvh; background: var(--bg); }
+.side { display: none; }
 .content {
   max-width: 720px; margin: 0 auto;
   padding: 0 20px calc(env(safe-area-inset-bottom) + 120px);
@@ -94,7 +96,7 @@ p { margin: 0; }
 }
 .tabbar nav { flex: 1; min-width: 0; display: flex; padding: 5px; background: var(--dock); color: var(--dock-text); border-radius: 25px; }
 .tabbar a {
-  flex: 1; min-width: 0; height: 54px; border-radius: 20px; padding: 0 2px;
+  flex: 1 1 auto; min-width: 0; height: 54px; border-radius: 20px; padding: 0 3px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   text-decoration: none; font-size: 11.5px; font-weight: 600; opacity: .8;
 }
@@ -104,6 +106,8 @@ p { margin: 0; }
 .plus { flex: none; width: 64px; height: 64px; border: 0; border-radius: 25px; display: grid; place-items: center; background: var(--warn); color: #111a3d; cursor: pointer; }
 .tabbar :focus-visible { outline-color: var(--warn); }
 .tabbar a:active, .plus:active, .block:active { transform: scale(.96); }
+
+@media (max-width: 350px) { .tabbar { left: 8px; right: 8px; gap: 6px; } .tabbar a { font-size: 10px; padding: 0 1px; letter-spacing: -.02em; } .plus { width: 54px; } }
 
 /* Hlavička sekcie: farebné pole od okraja po okraj */
 .sec-head {
@@ -271,6 +275,8 @@ textarea.input { resize: vertical; }
   font-family: "Caveat", "Comic Sans MS", cursive; font-weight: 600; font-size: 25px; line-height: 1.08;
 }
 .note footer { flex: none; display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+/* Biely okraj, aby tvár nesplynula s lístkom alebo plagátom rovnakej farby. */
+:is(.note, .tile-who) .face svg > path:first-child { stroke: #fff; stroke-width: 7; paint-order: stroke; }
 .note .icon-btn { color: var(--note-text); margin-right: -8px; }
 .note-yellow { background: var(--note-yellow); } .note-orange { background: var(--note-orange); } .note-lime { background: var(--note-lime); }
 .note-mint { background: var(--note-mint); } .note-sky { background: var(--note-sky); } .note-blue { background: var(--note-blue); }
@@ -494,5 +500,92 @@ input[type="checkbox"]:checked::after { transform: rotate(-45deg) scale(1); }
 .chips.scroll-x .chip { flex: none; white-space: nowrap; }
 .chip.dashed { background: transparent; box-shadow: inset 0 0 0 2px var(--line); }
 .sec-head .chip.dashed { box-shadow: none; }
+
+/* ---------- PC: bočné menu a viac stĺpcov ---------- */
+@media (hover: hover) {
+  .btn:hover, .chip:hover, .block:hover, .plus:hover, .side-add:hover, .lock:hover, .kinds button:hover, .mood:hover { filter: brightness(.96); }
+  [data-theme="dark"] :is(.btn, .chip, .mood, .kinds button):hover { filter: brightness(1.12); }
+  .icon-btn:hover, .sheet-x:hover { background: var(--line); }
+  a.block:hover, button.block:hover, .tile:hover .poster-box { transform: translateY(-2px); }
+  .block, .btn, .chip { transition: transform .12s, filter .12s; }
+}
+@media (min-width: 1000px) {
+  .shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); }
+  .tabbar { display: none; }
+  .side {
+    position: sticky; top: 0; height: 100dvh; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px;
+    padding: 22px 14px; background: var(--dock); color: var(--dock-text);
+  }
+  .side :focus-visible { outline-color: var(--warn); }
+  .side-brand { display: flex; align-items: center; gap: 11px; padding: 0 8px; font: 700 25px var(--font-head); letter-spacing: -.015em; user-select: none; }
+  .side-add { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; border: 0; border-radius: 17px; background: var(--warn); color: #111a3d; font-weight: 700; cursor: pointer; }
+  .side p { margin: 13px 10px 3px; font-size: 13px; font-weight: 500; opacity: .75; }
+  .side a { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 11px; border-radius: 13px; font-weight: 600; text-decoration: none; }
+  .side a:hover { background: color-mix(in srgb, var(--dock-text) 12%, transparent); }
+  .side a.active { background: var(--dock-on); color: var(--dock-on-text); }
+
+  .content { width: 100%; max-width: 1240px; padding: 24px 40px 60px; gap: 28px; }
+  .content.sub .back { display: none; }
+  .content .head-top .back { display: inline-flex; margin-top: -8px; }
+  .sec-head, .hero { margin: 0; border-radius: 34px; }
+  .sec-head { padding: 28px 32px; }
+  .sec-head.plain { padding: 8px 0 0; }
+  .sec-head h1 { font-size: 50px; }
+  .sec-head .seg { max-width: 520px; }
+  .content > .seg { max-width: 520px; width: 100%; }
+  .sec-head .btn.big { max-width: 320px; }
+  .chips.scroll-x { flex-wrap: wrap; margin-inline: 0; padding: 0; }
+  .shop-add { max-width: 620px; }
+
+  /* Zoznamy: skupiny vedľa seba, riadky ostanú krátke. */
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 48px; align-items: start; }
+  .cols > :is(.empty, .sec-head, .done-box, .btn.big, .progress, .row, .seg, p, .pop) { grid-column: 1 / -1; }
+  .cols > .btn.big { max-width: 420px; }
+  .cols.cards { gap: 16px; }
+  .cols .group-title { margin-top: 0; }
+  .month + .month { margin-top: 0; }
+  .aisles { columns: 2; column-gap: 48px; }
+  .aisle { break-inside: avoid; grid-template-columns: 110px minmax(0, 1fr); }
+
+  /* Domov */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: 40px; padding: 34px 40px 0; }
+  .hero > p { font-size: 18px; }
+  .hero h1 { font-size: 54px; }
+  .hero-faces { grid-column: 2; grid-row: 1 / 3; margin: 0 0 -22px; grid-template-columns: 190px 190px; gap: 28px; }
+  .hero.small-hero { padding-bottom: 34px; }
+  .panel { margin: 0; padding: 0; border-radius: 0; background: none; }
+  .panel > .stack { display: block; columns: 2; column-gap: 40px; }
+  .panel > .stack > * { break-inside: avoid; margin-bottom: 28px; }
+  .panel > .stack > .btn.big { column-span: all; width: auto; padding: 0 26px; margin: 0; }
+  .panel .notes-grid { grid-template-columns: repeat(2, minmax(0, 210px)); }
+
+  .notes-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px 22px; }
+  .posters { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 28px 20px; }
+  .menu-group .home-grid, [data-sec="vylety"] .home-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .menu-group .block.wide { grid-column: auto; }
+
+  [data-sec="vylety"] > .stack { gap: 24px; }
+  [data-sec="vylety"] .stack > form { max-width: 620px; width: 100%; }
+  .seesaw { max-width: 460px; margin: -64px auto 0; }
+  .mood-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  [data-sec="spomienky"] .stack > .stack { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; align-items: start; }
+  [data-sec="spomienky"] .stack > .stack > h2 { grid-column: 1 / -1; }
+  .posters + .tmdb-note, .tmdb-note { text-align: left; }
+
+  /* Formuláre ako okno v strede */
+  .sheet-wrap { align-items: center; padding: 24px; }
+  .sheet { max-width: 540px; max-height: min(88dvh, 860px); border-radius: 30px; padding: 24px; transform: translateY(16px) scale(.97); opacity: 0; transition: transform .2s, opacity .2s; }
+  .sheet-wrap.open .sheet { opacity: 1; }
+  .toast { left: calc(50% + 126px); bottom: 32px; }
+}
+/* Veľký monitor: tri stĺpce */
+@media (min-width: 1800px) {
+  .content { max-width: 1640px; padding-top: 32px; }
+  .cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .aisles, .panel > .stack { columns: 3; }
+  .hero-faces { grid-template-columns: 230px 230px; margin-right: 60px; }
+  .hero-who .face { width: 180px !important; height: 180px !important; }
+}
+@media (min-width: 2200px) { .content, .sheet { zoom: 1.18; } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

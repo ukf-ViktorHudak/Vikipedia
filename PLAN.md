@@ -15,13 +15,13 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 - [x] Ružová sa nepáčila → paleta „Grafit a obloha“, písma Outfit + Inter (PR #5). **Žiadna ružová.**
 - [x] Odkazy ako nalepovacie papieriky, farba automaticky, rukopisné písmo (PR #9)
 - [ ] Domov s widgetmi (každý si zapne/skryje/zoradí; uložené v users/{uid}.home), spodné menu Domov · Odkazy · To-do · Nákup · Viac, Filmy presunuté do Viac, Viac v skupinách, plávajúce tlačidlo „+“ (PR #10, zlúčená)
-- [ ] Prehľadnejšie sekcie: jednotné nadpisy bez emoji, menovky osôb, oprava „0“ v Rande (PR #12, čaká na zlúčenie)
+- [x] Prehľadnejšie sekcie: jednotné nadpisy bez emoji, menovky osôb, oprava „0“ v Rande (PR #12)
 - [ ] Spodná lišta: plávajúca, aktívna sekcia celá vyfarbená, väčšie tlačidlá; každý si v Nastaveniach vyberie 3 sekcie do lišty (uložené v users/{uid}.tabs), Viac ukazuje len zvyšok (náhľad, čaká na OK, v PR #12)
 
 ## Nový vzhľad „Modrá a oranžová“ 🟦🟧
 Audit a klikací náhľad schválené 24. 12. 2026 (vybraná paleta modrá + oranžová, bez ružovej). Dáta sa nemenia.
 
-### Prvá časť – NAPROGRAMOVANÁ, čaká na zlúčenie (PR #17, nasadí sa naraz s druhou)
+### Prvá časť – HOTOVÁ (PR #17, zlúčená a nasadená 24. 12. 2026)
 - [x] Paleta, písma Gabarito + Figtree (lístky ostávajú rukopisné), farebná hlavička v každej sekcii
 - [x] Tváre: každý má svoj tvar a farbu, výraz ukazuje dnešný Stav dňa; všade ukazujú, koho sa vec týka. V Nastaveniach sa dajú vymeniť (`settings/faces`)
 - [x] Spodná lišta s veľkým plusom: pridá úlohu, nákup, odkaz alebo výdavok odkiaľkoľvek; v ostatných sekciách pridá vec do danej sekcie
@@ -31,7 +31,7 @@ Audit a klikací náhľad schválené 24. 12. 2026 (vybraná paleta modrá + ora
 - [x] Opravené nečitateľné štítky pri zmeškaných úlohách a povinnostiach
 - [ ] Skúška na iPhone po nasadení (hlavne farba pruhu s hodinami hore)
 
-### Druhá časť – NAPROGRAMOVANÁ, čaká na zlúčenie (tiež PR #17)
+### Druhá časť – HOTOVÁ (tiež PR #17)
 - [x] Filmy: mriežka plagátov (bez plagátu appka nakreslí vlastný), tvár ukazuje, kto to chce vidieť
 - [x] Výdavky: hojdačka s tvárami, kto zaplatil viac, je dole
 - [x] Výlety: veľký odpočet dní, pruh balenia; plus v detaile výletu pridáva do balenia / vybavovačiek
@@ -41,6 +41,13 @@ Audit a klikací náhľad schválené 24. 12. 2026 (vybraná paleta modrá + ora
 - [x] Prihlásenie a ikona appky s dvoma tvárami, bez ružovej (zdroj ikony `public/icon.svg`)
 - [x] Emoji nahradené ikonkami, texty bez „(a)“. V databáze emoji ostávajú (nálady), menia sa len pri zobrazení
 - [ ] Skúška na iPhone po nasadení; novú ikonu iPhone ukáže až po odstránení appky z plochy a novom pridaní
+
+### Rozloženie pre PC a opravy na mobile – NAPROGRAMOVANÉ (PR #18, po zlúčení sa nasadí)
+- [x] PC (okno od 1000 px): bočné menu so všetkými sekciami a tlačidlom Pridať namiesto spodnej lišty, obsah v 2 stĺpcoch, na veľkom monitore v 3
+- [x] PC: formuláre sa otvárajú v strede obrazovky
+- [x] Mobil: pozadie stránky má farbu hlavičky, aby pri hodinách nebol biely pruh
+- [x] Mobil: celé názvy v spodnej lište (napr. Spomienky)
+- [ ] Skúška farby pruhu pri hodinách na iPhone po nasadení
 
 ## Fáza 2 – HOTOVÁ (PR #3, zlúčená a nasadená 14. 12. 2026)
 ### Rande 💘
@@ -68,7 +75,7 @@ Audit a klikací náhľad schválené 24. 12. 2026 (vybraná paleta modrá + ora
 - [x] Mesačný rozhovor: sprievodca 4 otázkami, dohody so stavom „plníme / splnené“
 - [x] Stav dňa: 8 nálad + krátka veta, platí len dnes
 
-### Generátor nápadov na rande ✨ (vlákno „Pridať generátor nápadov na rande“, čaká na zlúčenie)
+### Generátor nápadov na rande ✨ – HOTOVÝ (PR #11)
 - [x] Rande → „🎲 Vyber“ → prepínač „Odkiaľ: Náš zásobník / ✨ Od appky“
 - [x] Zabudovaná banka 309 nápadov (src/dateBank/doma.js, vonku.js) a 102 bonusov (bonusy.js) – obyčajný text, žiadna AI, funguje aj offline
 - [x] Filtre: kde, najviac za, ako dlho + nová „nálada“ (romantické / akčné / pokojné / kreatívne); ročné obdobie sa berie automaticky podľa dátumu
@@ -83,7 +90,7 @@ Audit a klikací náhľad schválené 24. 12. 2026 (vybraná paleta modrá + ora
 - Všetko zadarmo v rámci Spark plánu, nič nové netreba zapínať
 - Nové obrazovky používajú existujúce farebné premenné, takže sa prispôsobia novej palete
 
-## Fáza 3 – NAPROGRAMOVANÁ (PR #4), čaká na zlúčenie
+## Fáza 3 – HOTOVÁ (PR #4)
 Plán schválený 14. 12. 2026. Všetkých 5 častí je v jednom PR, aby stačilo zlúčiť raz.
 
 Poradie: 1) Povinnosti doma, 2) Výdavky, 3) Výlety, 4) Wishlist, 5) Spomienky.
@@ -150,7 +157,7 @@ Plán schválený 14. 12. 2026.
 - [x] „+ Do zoznamu“ otvorí bežný formulár (kto chce vidieť, predvolene obaja)
 - [ ] Ostrá skúška s TMDB po nasadení (Viktor)
 
-## Easter egg: ako dlho sme spolu 💙 – NAPROGRAMOVANÉ, čaká na zlúčenie
+## Easter egg: ako dlho sme spolu 💙 – HOTOVÉ (PR #7)
 Návrh schválený 14. 12. 2026.
 - [x] Skryté: v sekcii „Viac“ 5× rýchlo ťuknúť na nadpis „Viac“
 - [x] Okno so srdiečkami: roky, mesiace, dni + dni celkom + najbližší míľnik (každých 100 dní alebo výročie)

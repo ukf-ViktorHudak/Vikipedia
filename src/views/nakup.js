@@ -109,7 +109,7 @@ export function render(el, ctx) {
       return g.length ? h('section', { class: 'aisle' }, h('h2', {}, label), h('div', {}, ...g.map(row))) : null;
     });
     fill(list,
-      todo.length ? h('div', {}, ...groups.filter(Boolean)) : empty('Nič netreba kúpiť.'),
+      todo.length ? h('div', { class: 'aisles' }, ...groups.filter(Boolean)) : empty('Nič netreba kúpiť.'),
       items.length > 0 && h('p', { class: 'small muted' }, 'Podrž vec, keď ju chceš upraviť alebo zmazať.'),
       done.length > 0 && h('section', { class: 'done-box' },
         h('div', { class: 'row between' }, h('h2', { class: 'group-title' }, `V košíku (${done.length})`),

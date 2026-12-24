@@ -12,7 +12,7 @@ export function render(el, ctx) {
   let tab = localStorage.getItem('wishTab') || 'mine';
   const pName = () => ctx.partner?.name || 'Partner';
   const tabs = h('div');
-  const body = h('div', { class: 'stack' });
+  const body = h('div', { class: 'stack cols' });
   const addBtn = h('button', { class: 'btn primary', onclick: () => (tab === 'gifts' ? editGift(ctx) : editWish()) }, '+ Pridať');
   const sub = h('p', { class: 'sub' });
   el.append(header('wishlist', 'Wishlist', addBtn, sub, tabs), body);
