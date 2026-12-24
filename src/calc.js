@@ -101,7 +101,7 @@ export function tripState(trip, today = new Date()) {
 /** Text odpočtu: „ešte 12 dní“, „zajtra“, „práve prebieha“… */
 export function countdown(trip, today = new Date()) {
   const state = tripState(trip, today);
-  if (state === 'now') return 'práve prebieha 🎉';
+  if (state === 'now') return 'práve prebieha';
   if (state === 'past') return 'bolo';
   if (!trip.from) return 'bez dátumu';
   const n = daysBetween(iso(midnight(today)), trip.from);
@@ -207,6 +207,6 @@ export function folderChips(folders, trips, today = new Date()) {
   const own = [...new Set(folders)].sort((a, b) => a.localeCompare(b, 'sk')).map((f) => ['f:' + f, f]);
   const tr = trips.filter((t) => tripState(t, today) !== 'past')
     .sort((a, b) => (a.from || '9').localeCompare(b.from || '9'))
-    .map((t) => ['t:' + t.id, '✈️ ' + t.title]);
+    .map((t) => ['t:' + t.id, t.title]);
   return [...own, ...tr];
 }

@@ -2,65 +2,64 @@
 import { h, header, sheet, segmented, choice, confirmButton, empty, fill, toast, isoDate } from '../ui.js';
 import { watch, add, update, remove } from '../data.js';
 import { INTERVALS, choreDone, choreWho } from '../calc.js';
-import { daysUntil, dueLabel, SOON_DAYS } from './todo.js';
+import { daysUntil, dueTag, SOON_DAYS } from './todo.js';
+import { face, facePicker, hop } from '../faces.js';
 import { monthKey } from './rande.js';
+
+/** Označí povinnosť ako hotovú: nový termín, prípadne je na rade ten druhý. */
+export async function markDone(ctx, c) {
+  const people = [ctx.me?.id, ctx.partner?.id].filter(Boolean);
+  const before = { due: c.due ?? null, last: c.last ?? null, ...(c.mode === 'rotate' ? { turn: c.turn ?? null } : {}) };
+  const log = add('choreLog', { choreId: c.id, title: c.title, by: ctx.user.uid, date: isoDate() });
+  toast('Hotovo', async () => {
+    update('chores', c.id, before);
+    remove('choreLog', (await log).id);
+  });
+  await update('chores', c.id, choreDone(c, ctx.user.uid, people));
+}
 
 export function render(el, ctx) {
   let chores = [];
+  let loaded = false;
   let log = [];
   let filter = localStorage.getItem('choreFilter') || 'all';
   const stats = h('div');
   const list = h('div', { class: 'stack' });
   el.append(
-    header('povinnosti', 'Povinnosti doma', h('button', { class: 'btn primary', onclick: () => edit(ctx) }, '+ Nová')),
-    stats,
-    segmented('f', [['all', 'Všetky'], ['mine', 'Moje']], filter, (v) => { filter = v; localStorage.setItem('choreFilter', v); draw(); }),
+    header('povinnosti', 'Povinnosti', h('button', { class: 'btn primary', onclick: () => edit(ctx) }, '+ Nová'), stats,
+      segmented('f', [['all', 'Všetky'], ['mine', 'Moje']], filter, (v) => { filter = v; localStorage.setItem('choreFilter', v); draw(); })),
     list);
 
   const intervalText = (n) => INTERVALS.find(([d]) => d === n)?.[1] || `Každých ${n} dní`;
 
-  const markDone = async (c) => {
-    const people = [ctx.me?.id, ctx.partner?.id].filter(Boolean);
-    await update('chores', c.id, choreDone(c, ctx.user.uid, people));
-    add('choreLog', { choreId: c.id, title: c.title, by: ctx.user.uid, date: isoDate() });
-    toast('Hotovo! 🧹');
-  };
-
-  const row = (c) => {
-    const n = c.due ? daysUntil(c.due) : null;
-    const state = n == null ? '' : n < 0 ? ' overdue' : n <= SOON_DAYS ? ' soon' : '';
-    return h('div', { class: 'todo-row' + state },
-      h('button', { class: 'todo-main', type: 'button', onclick: () => edit(ctx, c) },
-        h('span', { class: 'todo-title' }, c.title),
-        h('span', { class: 'todo-meta' },
-          c.due && h('span', { class: 'pill due' }, dueLabel(c.due)),
-          h('span', { class: 'pill who' }, c.mode === 'rotate' ? 'Na rade: ' : '', ctx.name(choreWho(c))),
-          h('span', { class: 'pill' }, intervalText(c.every))),
-        c.last && h('span', { class: 'small muted' }, `Naposledy: ${ctx.name(c.last.by)}, ${dueLabel(c.last.date)}`)),
-      h('button', { class: 'btn small primary', onclick: () => markDone(c) }, '✓ Hotovo'));
-  };
+  const row = (c) => h('div', { class: 'todo-row' },
+    h('input', { type: 'checkbox', 'aria-label': `Hotovo: ${c.title}`, onchange: () => { hop(ctx.user.uid, stats); markDone(ctx, c); } }),
+    h('button', { class: 'todo-main', type: 'button', onclick: () => edit(ctx, c) },
+      h('span', { class: 'todo-title' }, c.title),
+      h('span', { class: 'todo-meta' }, c.due && c.due !== isoDate() && dueTag(c.due),
+        h('span', {}, `${intervalText(c.every).toLowerCase()}${c.mode === 'rotate' ? ', striedate sa' : ''}`))),
+    face(choreWho(c), 32));
 
   const draw = () => {
     const shown = chores.filter((c) => filter === 'all' || choreWho(c) === ctx.user.uid || choreWho(c) === 'both')
       .sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
-    const group = (title, arr, cls = '') => arr.length ? h('section', { class: 'card ' + cls }, h('h3', { class: 'cat-title' }, title), ...arr.map(row)) : null;
-    const overdue = shown.filter((c) => c.due && daysUntil(c.due) < 0);
-    const soon = shown.filter((c) => c.due && daysUntil(c.due) >= 0 && daysUntil(c.due) <= SOON_DAYS);
+    const group = (title, arr) => arr.length ? h('section', {}, h('h2', { class: 'group-title' }, title), ...arr.map(row)) : null;
+    const now = shown.filter((c) => c.due && daysUntil(c.due) <= 0);
+    const soon = shown.filter((c) => c.due && daysUntil(c.due) > 0 && daysUntil(c.due) <= SOON_DAYS);
     const later = shown.filter((c) => !c.due || daysUntil(c.due) > SOON_DAYS);
     fill(list, shown.length
-      ? [group('Zmeškané', overdue, 'card-overdue'), group('Teraz', soon, 'card-soon'), group('Neskôr', later)]
-      : empty('🧽', chores.length ? 'Teraz nemáš nič na práci.' : 'Pridaj prvú povinnosť, napr. vysávanie alebo smeti.'));
+      ? [group('Dnes', now), group('Čoskoro', soon), group('Neskôr', later)]
+      : loaded && empty(chores.length ? 'Teraz nemáš nič na práci.' : 'Pridaj prvú povinnosť, napríklad vysávanie alebo smeti.'));
 
     // Kto koľko urobil tento mesiac
     const m = monthKey();
     const count = (id) => log.filter((l) => l.by === id && l.date?.startsWith(m)).length;
     const ppl = [ctx.me, ctx.partner].filter(Boolean);
-    fill(stats, log.length ? h('div', { class: 'card row between' },
-      h('span', { class: 'small muted' }, 'Tento mesiac'),
-      h('div', { class: 'row' }, ...ppl.map((p) => h('span', { class: 'pill' }, `${p.name}: ${count(p.id)}×`)))) : null);
+    if (stats.childElementCount !== ppl.length) fill(stats, h('p', { class: 'sub' }, 'Hotové tento mesiac'), h('div', { class: 'score' }, ...ppl.map((p) => h('div', {}, face(p.id, 58), h('strong', {}, '0'), h('span', { class: 'sr' }, p.name)))));
+    stats.querySelectorAll('.score strong').forEach((x, i) => { x.textContent = count(ppl[i].id); });
   };
 
-  const u1 = watch('chores', (v) => { chores = v; draw(); });
+  const u1 = watch('chores', (v) => { chores = v; loaded = true; draw(); });
   const u2 = watch('choreLog', (v) => { log = v; draw(); });
   const onVis = () => document.visibilityState === 'visible' && draw();
   document.addEventListener('visibilitychange', onVis);
@@ -77,7 +76,7 @@ function edit(ctx, c) {
   const due = h('input', { class: 'input', type: 'date', value: c?.due || isoDate() });
   const turnBox = h('div', { class: 'field' });
   const drawTurn = () => fill(turnBox, mode === 'rotate' && [h('span', { class: 'small muted' }, 'Kto je na rade teraz'),
-    segmented('turn', people.map((p) => [p.id, p.name]), turn, (v) => { turn = v; })]);
+    facePicker(people.map((p) => [p.id, p.name]), turn, (v) => { turn = v; })]);
   drawTurn();
   const close = sheet(c ? 'Upraviť povinnosť' : 'Nová povinnosť', h('form', {
     class: 'stack',
@@ -95,7 +94,7 @@ function edit(ctx, c) {
   h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Ako často'),
     choice(INTERVALS, every, (v) => { every = v; custom.value = ''; }), custom),
   h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto to robí'),
-    choice([['rotate', '🔄 Striedame sa'], ...people.map((p) => [p.id, `Vždy ${p.name}`]), ['both', 'Spolu']], mode, (v) => { mode = v; drawTurn(); })),
+    choice([['rotate', 'Striedame sa'], ...people.map((p) => [p.id, `Vždy ${p.name}`]), ['both', 'Spolu']], mode, (v) => { mode = v; drawTurn(); })),
   turnBox,
   h('label', { class: 'field' }, h('span', { class: 'small muted' }, 'Najbližší termín'), due),
   h('button', { class: 'btn primary big' }, 'Uložiť'),

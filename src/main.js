@@ -1,10 +1,12 @@
 import './fonts.js';
 import './styles.css';
 import { icon } from './icons.js';
-import { h, toast, segmented, header } from './ui.js';
+import { h, fill, toast, segmented, header } from './ui.js';
 import { login, logout, onUser, redirectResult } from './firebase.js';
-import { setUid, ensureUser, watchUsers, checkAccess, setMyName, setMyTabs, exportAll } from './data.js';
-import { applyTheme, getTheme, setTheme } from './theme.js';
+import { setUid, ensureUser, watchUsers, checkAccess, setMyName, setMyTabs, exportAll, watch, watchStatuses, watchSetting, saveSetting } from './data.js';
+import { setFaces, shapeOf, shapeFace, face } from './faces.js';
+import { quickAdd, isQuick } from './pridat.js';
+import { applyTheme, getTheme, setTheme, paintBar } from './theme.js';
 import { pushState, enablePush, disablePush, refreshPush } from './push.js';
 import * as odkazy from './views/odkazy.js';
 import * as nakup from './views/nakup.js';
@@ -18,7 +20,7 @@ import * as vydavky from './views/vydavky.js';
 import * as vylety from './views/vylety.js';
 import * as wishlist from './views/wishlist.js';
 import * as spomienky from './views/spomienky.js';
-import * as spolu from './views/spolu.js';
+import * as viac from './views/viac.js';
 import * as domov from './views/domov.js';
 
 applyTheme();
@@ -44,6 +46,21 @@ const root = document.getElementById('app');
 const ctx = { user: null, people: [], me: null, partner: null };
 let cleanup = null;
 let unsubUsers = null;
+let unsubShared = [];
+
+// Priečinky a výlety pre formulár novej úlohy (veľké plus funguje v každej sekcii).
+const shared = { todos: [], trips: [], folders: [] };
+ctx.todoOpts = () => ({ folders: todo.ownFolders(shared.folders, shared.todos), trips: shared.trips });
+
+function watchShared() {
+  unsubShared = [
+    watchStatuses((statuses) => setFaces({ statuses })),
+    watchSetting('faces', (v) => setFaces({ square: v.square || null })),
+    watch('todos', (v) => { shared.todos = v; }),
+    watch('trips', (v) => { shared.trips = v; }),
+    watchSetting('todoFolders', (v) => { shared.folders = v.names || []; }),
+  ];
+}
 
 // Pomôcky pre „kto“ (ja / partner / obaja)
 ctx.name = (id) => (id === 'both' ? 'Obaja' : ctx.people.find((p) => p.id === id)?.name || '?');
@@ -52,26 +69,26 @@ ctx.whoOptions = () => [
   ['both', 'Obaja'],
 ];
 
-function screen(...children) {
-  root.replaceChildren(h('main', { class: 'center-screen' }, ...children));
+/** Celá obrazovka s dvoma tvárami (prihlásenie, načítavanie, bez prístupu). */
+function screen(mood, ...children) {
+  root.replaceChildren(h('main', { class: 'hello' },
+    h('div', { class: 'hello-faces', 'aria-hidden': 'true' }, shapeFace('square', mood, 170), shapeFace('flower', mood, 170)),
+    h('h1', {}, 'Vikipedia'), ...children));
+  paintBar();
 }
 
 function loginScreen(err) {
-  screen(
-    h('div', { class: 'logo-big' }, '💞'),
-    h('h1', { class: 'brand' }, 'Vikipedia'),
-    h('p', { class: 'muted' }, 'Naša spoločná appka'),
-    h('button', { class: 'btn primary big', onclick: () => login().catch((e) => loginScreen(e)) }, 'Prihlásiť sa cez Google'),
-    err && h('p', { class: 'error' }, `Prihlásenie zlyhalo (${err.code || err.message}). Skús to znova.`),
+  screen('🙂',
+    h('p', {}, 'Všetko naše na jednom mieste'),
+    h('button', { class: 'btn big', onclick: () => login().catch((e) => loginScreen(e)) }, 'Prihlásiť sa cez Google'),
+    err && h('p', { class: 'hello-error', role: 'alert' }, `Prihlásenie zlyhalo (${err.code || err.message}). Skús to znova.`),
   );
 }
 
 function noAccessScreen(user) {
-  screen(
-    h('div', { class: 'logo-big' }, '🔐'),
-    h('h1', {}, 'Tento účet nemá prístup'),
-    h('p', { class: 'muted' }, `Prihlásený ako ${user.email}. Appka je len pre nás dvoch.`),
-    h('button', { class: 'btn', onclick: logout }, 'Odhlásiť sa'),
+  screen('😔',
+    h('p', {}, `Účet ${user.email} sem nemá prístup. Appka je len pre nás dvoch.`),
+    h('button', { class: 'btn big', onclick: logout }, 'Odhlásiť sa'),
   );
 }
 
@@ -84,14 +101,23 @@ function myTabs() {
 }
 const inNav = (id) => id === 'domov' || myTabs().includes(id);
 
+/** Veľké plus: v sekciách s vlastným formulárom otvorí ten, inde rýchle pridanie. */
+function onPlus() {
+  const id = location.hash.replace(/^#\//, '') || 'domov';
+  const own = document.querySelector('.sec-head .head-add');
+  if (own && !isQuick(id)) return own.click();
+  quickAdd(ctx, isQuick(id) ? id : 'todo', id === 'todo' ? todo.currentFolder() : null);
+}
+
 function shell() {
   const content = h('div', { class: 'content', id: 'content' });
   const tab = (id, label) => h('a', { href: `#/${id}`, 'data-id': id }, h('span', { class: 'tab-ico' }, icon(id)), h('span', { class: 'tab-label' }, label));
-  const nav = h('nav', { class: 'tabbar', 'aria-label': 'Hlavné menu' },
+  const nav = h('nav', { 'aria-label': 'Hlavné menu' },
     tab('domov', 'Domov'),
     ...myTabs().map((id) => tab(id, SECTIONS.find((s) => s.id === id).label)),
     tab('viac', 'Viac'));
-  root.replaceChildren(h('div', { class: 'shell' }, content, nav));
+  root.replaceChildren(h('div', { class: 'shell' }, content, h('div', { class: 'tabbar' }, nav,
+    h('button', { type: 'button', class: 'plus', 'aria-label': 'Pridať', onclick: onPlus }, icon('plus', 30)))));
 }
 
 function route() {
@@ -104,37 +130,38 @@ function route() {
     const sec = SECTIONS.find((s) => s.id === id);
     const active = a.dataset.id === id || (a.dataset.id === 'viac' && (!sec || !inNav(sec.id)));
     a.classList.toggle('active', active);
+    if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   const sec = SECTIONS.find((s) => s.id === id);
+  // V sekciách z „Viac“ je v hlavičke cesta späť.
+  content.classList.toggle('sub', id === 'nastavenia' || (!!sec && !inNav(id)));
   content.scrollTop = 0;
   window.scrollTo(0, 0);
   if (sec?.view) {
     content.replaceChildren();
     cleanup = sec.view.render(content, ctx) || null;
   } else if (sec) {
-    content.replaceChildren(header(sec.id, sec.label), h('div', { class: 'empty' }, h('div', { class: 'empty-emoji' }, '🚧'), h('p', {}, 'Čoskoro. Na tejto sekcii sa ešte pracuje.')));
+    content.replaceChildren(header(sec.id, sec.label), h('div', { class: 'empty' }, h('p', {}, 'Čoskoro. Na tejto sekcii sa ešte pracuje.')));
   } else if (id === 'nastavenia') {
     content.replaceChildren(settings());
   } else {
-    content.replaceChildren(more());
+    content.replaceChildren();
+    cleanup = viac.render(content, ctx, SECTIONS.filter((s) => s.group && !inNav(s.id)));
   }
+  paintBar();
 }
 
-// Tajné: 5 rýchlych ťuknutí na ikonku pri nadpise otvorí počítadlo „spolu“.
-function hideEgg(head) {
-  spolu.secretTap(head.querySelector('.head-ico'), spolu.open);
-  return head;
-}
-
-function more() {
-  return h('div', {},
-    hideEgg(header('viac', 'Viac')),
-    ...[...new Set(SECTIONS.filter((s) => s.group && !inNav(s.id)).map((s) => s.group))].map((g) => h('section', { class: 'menu-group' },
-      h('h2', { class: 'menu-group-title' }, g),
-      h('div', { class: 'menu-grid' },
-        ...SECTIONS.filter((s) => s.group === g && !inNav(s.id)).map((s) => h('a', { class: 'menu-tile', href: `#/${s.id}` },
-          h('span', { class: 'menu-ico' }, icon(s.id, 26)), h('span', {}, s.label)))))),
-    h('a', { class: 'menu-row card', href: '#/nastavenia' }, h('span', { class: 'menu-ico small' }, icon('nastavenia', 22)), h('span', { class: 'grow' }, 'Nastavenia'), h('span', { class: 'muted' }, '›')));
+/** Kto má ktorú tvár. Platí pre oboch, dá sa len vymeniť. */
+function facesCard() {
+  const people = [ctx.me, ctx.partner].filter(Boolean);
+  if (people.length < 2) return null;
+  return h('section', { class: 'card stack' },
+    h('h3', {}, 'Naše tváre'),
+    h('div', { class: 'row' }, ...people.map((p) => h('div', { class: 'face-name' }, face(p.id, 64), p.name))),
+    h('button', { class: 'btn', type: 'button', onclick: async () => {
+      const square = people.find((p) => shapeOf(p.id) !== 'square').id;
+      try { await saveSetting('faces', { square }); } catch (e) { toast('Nepodarilo sa uložiť'); }
+    } }, 'Vymeniť tváre'));
 }
 
 function tabsCard() {
@@ -166,11 +193,13 @@ function tabsCard() {
 
 function settings() {
   const nameInput = h('input', { class: 'input', value: ctx.me?.name || '', maxlength: 30 });
-  return h('div', { class: 'stack' },
+  const box = h('div', { class: 'stack' });
+  fill(box,
     header('nastavenia', 'Nastavenia'),
     h('section', { class: 'card stack' },
       h('h3', {}, 'Vzhľad (len na tomto zariadení)'),
       segmented('theme', [['auto', 'Podľa telefónu'], ['light', 'Svetlý'], ['dark', 'Tmavý']], getTheme(), setTheme)),
+    facesCard(),
     tabsCard(),
     pushCard(),
     h('section', { class: 'card stack' },
@@ -180,17 +209,18 @@ function settings() {
     h('section', { class: 'card stack' },
       h('h3', {}, 'Záloha'),
       h('p', { class: 'muted small' }, 'Stiahne všetky dáta, ktoré vidíš, do súboru.'),
-      h('button', { class: 'btn', onclick: downloadExport }, '⬇️ Exportovať dáta')),
+      h('button', { class: 'btn', onclick: downloadExport }, 'Stiahnuť zálohu')),
     h('section', { class: 'card stack' },
       h('p', { class: 'muted small' }, `Prihlásený ako ${ctx.user.email}`),
       h('button', { class: 'btn danger', onclick: logout }, 'Odhlásiť sa')),
     h('p', { class: 'muted small center' }, 'Údaje o filmoch poskytuje TMDB. Táto appka nie je schválená ani podporovaná TMDB.'));
+  return box;
 }
 
 // Upozornenia na nové odkazy (len na tomto zariadení).
 function pushCard() {
   const body = h('div', { class: 'stack' });
-  const card = h('section', { class: 'card stack' }, h('h3', {}, '🔔 Upozornenia na nové odkazy'), body);
+  const card = h('section', { class: 'card stack' }, h('h3', {}, 'Upozornenia na nové odkazy'), body);
   const draw = async () => {
     const st = await pushState();
     const note = (t) => h('p', { class: 'muted small' }, t);
@@ -208,7 +238,7 @@ function pushCard() {
       body.replaceChildren(
         note('Keď partner pridá odkaz, hneď ti príde upozornenie na toto zariadenie.'),
         h('button', { class: 'btn primary', onclick: async () => {
-          try { await enablePush(ctx.user.uid); toast('Upozornenia zapnuté 🔔'); } catch (e) {
+          try { await enablePush(ctx.user.uid); toast('Upozornenia zapnuté'); } catch (e) {
             console.warn('[push]', e);
             toast(e.message === 'denied' ? 'Upozornenia neboli povolené' : 'Nepodarilo sa zapnúť upozornenia');
           }
@@ -234,9 +264,10 @@ redirectResult().then((r) => { if (r?.error) loginScreen(r.error); });
 onUser(async (user) => {
   if (unsubUsers) { unsubUsers(); unsubUsers = null; }
   if (cleanup) { cleanup(); cleanup = null; }
+  unsubShared.forEach((u) => u()); unsubShared = [];
   ctx.user = null;
   if (!user) return loginScreen();
-  screen(h('div', { class: 'logo-big spin' }, '💞'));
+  screen('🙂', h('p', { role: 'status' }, 'Načítavam…'));
   let ok;
   try { ok = await checkAccess(); } catch (e) { ok = true; } // offline: dôverujeme cache
   if (!ok) return noAccessScreen(user);
@@ -245,12 +276,16 @@ onUser(async (user) => {
   try { await ensureUser(user); } catch (e) { console.warn(e); }
   refreshPush(user.uid);
   shell();
+  watchShared();
   let first = true;
   unsubUsers = watchUsers((users) => {
+    const alone = !ctx.partner;
     ctx.people = users;
     ctx.me = users.find((u) => u.id === user.uid) || { id: user.uid, name: 'Ja' };
     ctx.partner = users.find((u) => u.id !== user.uid) || null;
-    if (first) { first = false; shell(); route(); }
+    setFaces({ people: users });
+    // Prekresliť aj vtedy, keď sa partner načíta až po mne (prvé prihlásenie na novom zariadení).
+    if (first || (alone && ctx.partner)) { first = false; shell(); route(); }
   });
 });
 

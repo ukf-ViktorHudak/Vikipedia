@@ -106,7 +106,7 @@ test('to-do: priečinky = vlastné + výlety, ktoré ešte len budú', () => {
     { id: 'old', title: 'Viedeň', from: '2026-11-01' },
   ];
   assert.deepEqual(folderChips(['Práca', 'Domov', 'Domov'], trips, D('2026-12-16')),
-    [['f:Domov', 'Domov'], ['f:Práca', 'Práca'], ['t:a', '✈️ Japonsko'], ['t:b', '✈️ Tatry']]);
+    [['f:Domov', 'Domov'], ['f:Práca', 'Práca'], ['t:a', 'Japonsko'], ['t:b', 'Tatry']]);
   // počas výletu priečinok ostáva, po ňom zmizne
   assert.equal(folderChips([], trips, D('2026-12-25')).length, 2);
   assert.equal(folderChips([], trips, D('2026-12-31')).length, 1);

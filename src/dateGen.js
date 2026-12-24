@@ -3,7 +3,7 @@ import doma from './dateBank/doma.js';
 import vonku from './dateBank/vonku.js';
 import bonusy from './dateBank/bonusy.js';
 
-export const MOODS = [['romanticke', '💕 Romantické'], ['akcne', '⚡ Akčné'], ['pokojne', '🌿 Pokojné'], ['kreativne', '🎨 Kreatívne']];
+export const MOODS = [['romanticke', 'Romantické'], ['akcne', 'Akčné'], ['pokojne', 'Pokojné'], ['kreativne', 'Kreatívne']];
 
 const PLACE = { d: 'doma', v: 'vonku' };
 const LENGTH = { k: 'kratke', p: 'pol', c: 'den' };
