@@ -1,11 +1,16 @@
 // Filmy – čo chceme vidieť, čo sme videli, kto je na rade a randomizer.
-import { h, header, sheet, segmented, confirmButton, privateToggle, empty, toast, isoDate, stars } from '../ui.js';
+import { h, header, sheet, segmented, confirmButton, privateToggle, lockMark, empty, toast, isoDate, stars } from '../ui.js';
 import { watch, add, update, remove } from '../data.js';
 import { search, details, poster, discover } from '../tmdb.js';
 import { GENRES, RATINGS, YEARS, keyOf } from '../discover.js';
+import { face, facePicker } from '../faces.js';
+import { icon } from '../icons.js';
+import { hash } from './odkazy.js';
 
 export const TYPES = [['film', 'Film'], ['serial', 'Seriál'], ['dokument', 'Dokument']];
 export const MOODS = ['😌 Na oddych', '😂 Na smiech', '😱 Napínavé', '💕 Romantické', '🤔 Na premýšľanie', '👻 Strašidelné'];
+/** Názov nálady bez emoji (emoji ostáva iba v uložených údajoch, aby staré filmy sedeli). */
+const moodLabel = (m) => m.replace(/^[^\p{L}]+/u, '');
 export const LENGTHS = [['any', 'Hocijako dlhé'], ['short', 'Do 90 min'], ['mid', '90–120 min'], ['long', 'Nad 2 h']];
 const typeLabel = (t) => TYPES.find(([v]) => v === t)?.[1] || t;
 
@@ -43,13 +48,13 @@ export function matchLength(runtime, len) {
 
 export function render(el, ctx) {
   let movies = [];
+  let loaded = false;
   let tab = 'want';
-  const turnBox = h('div');
+  const turnBox = h('div', { class: 'turn-box' });
   const body = h('div', { class: 'stack' });
   el.append(
-    header('filmy', 'Filmy', h('button', { class: 'btn primary', onclick: () => addSheet(ctx) }, '+ Pridať')),
-    turnBox,
-    segmented('tab', [['want', 'Chceme vidieť'], ['watched', 'Pozreté'], ['random', '🎲 Vyber']], tab, (v) => { tab = v; draw(); }),
+    header('filmy', 'Filmy', h('button', { class: 'btn primary', onclick: () => addSheet(ctx) }, '+ Pridať'), turnBox,
+      segmented('tab', [['want', 'Chceme'], ['watched', 'Videli sme'], ['random', 'Vylosovať']], tab, (v) => { tab = v; draw(); })),
     body,
     h('p', { class: 'muted small center tmdb-note' }, 'Údaje a plagáty: TMDB'));
 
@@ -59,50 +64,84 @@ export function render(el, ctx) {
   const draw = () => {
     const turn = whoseTurn(movies, [ctx.me, ctx.partner].filter(Boolean));
     const s = streak(movies);
-    turnBox.replaceChildren(h('div', { class: 'turn card' },
-      h('span', { class: 'turn-ico' }, '👉'),
+    turnBox.replaceChildren(h('div', { class: 'head-who' }, face(turn || 'both', 62),
       h('div', {},
         h('strong', {}, turn ? `Vyberá ${ctx.name(turn)}` : 'Vyberá ktokoľvek'),
-        s.n >= 2 && h('div', { class: 'small muted' }, `${ctx.name(s.by)} vyberal(a) ${s.n}× po sebe`))));
+        s.n >= 2 && h('div', {}, `${ctx.name(s.by)} ${s.n}× po sebe, je čas na zmenu`))));
 
     if (tab === 'want') {
       const want = movies.filter((m) => m.status !== 'watched').sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-      body.replaceChildren(...(want.length ? want.map((m) => card(ctx, m, movies)) : [empty('🍿', 'Zoznam je prázdny. Pridaj, čo chcete vidieť.')]));
+      body.replaceChildren(want.length ? h('div', { class: 'posters' }, ...want.map((m) => tile(ctx, m, () => detailSheet(ctx, m, movies)))) : loaded ? empty('Zoznam je prázdny. Pridaj, čo chcete vidieť.') : '');
     } else if (tab === 'watched') {
       const w = movies.filter((m) => m.status === 'watched').sort((a, b) => (b.watchedAt || '').localeCompare(a.watchedAt || ''));
-      body.replaceChildren(...(w.length ? w.map((m) => card(ctx, m, movies)) : [empty('📼', 'Zatiaľ ste nič nepozreli.')]));
+      body.replaceChildren(w.length ? h('div', {}, ...w.map((m) => seenRow(ctx, m, movies))) : empty('Zatiaľ ste nič nepozreli.'));
     } else {
       body.replaceChildren(
-        segmented('rmode', [['ours', 'Z nášho zoznamu'], ['new', '✨ Objav nový']], filters.mode, (v) => { filters.mode = v; draw(); }),
+        segmented('rmode', [['ours', 'Z nášho zoznamu'], ['new', 'Objav nový']], filters.mode, (v) => { filters.mode = v; draw(); }),
         filters.mode === 'new' ? discoverer(ctx, movies, disc) : randomizer(ctx, movies, filters, turn));
     }
   };
 
-  const unsub = watch('movies', (v) => { movies = v; draw(); });
-  return unsub;
+  return watch('movies', (v) => { movies = v; loaded = true; draw(); });
 }
 
-function card(ctx, m, all) {
-  const ratings = Object.values(m.ratings || {}).filter(Boolean);
-  const avg = ratings.length ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1) : null;
-  return h('article', { class: 'movie card', onclick: () => detailSheet(ctx, m, all) },
-    m.poster ? h('img', { class: 'poster', src: poster(m.poster), alt: '', loading: 'lazy' }) : h('div', { class: 'poster ph' }, '🎬'),
-    h('div', { class: 'movie-info' },
-      h('strong', {}, m.title, m.private ? ' 🔒' : ''),
-      h('div', { class: 'small muted' }, [typeLabel(m.type), m.year, m.runtime && `${m.runtime} min${m.type === 'serial' ? '/diel' : ''}`].filter(Boolean).join(' · ')),
-      m.genres?.length ? h('div', { class: 'small muted' }, m.genres.slice(0, 3).join(', ')) : null,
-      h('div', { class: 'pills' },
-        m.status === 'watched'
-          ? [h('span', { class: 'pill who' }, 'vybral(a) ', ctx.name(m.pickedBy)), avg && h('span', { class: 'pill' }, '★ ', avg)]
-          : [h('span', { class: 'pill who' }, ctx.name(m.wants || 'both')), ...(m.moods || []).map((x) => h('span', { class: 'pill' }, x))])));
+// Film bez plagátu dostane nakreslený: pozadie, [farba, tvary]. Obsah je pevný, preto innerHTML.
+const ART = [
+  ['#a94f16', '<circle cx="112" cy="104" r="36" fill="#ffc27a"/><path d="M0 172Q60 126 160 164V240H0z" fill="#7c3510"/><path d="M0 206Q80 168 160 202V240H0z" fill="#54230b"/>'],
+  ['#2348d6', '<circle cx="80" cy="176" r="66" fill="#a5c8ff"/><circle cx="104" cy="160" r="54" fill="#2348d6"/>'],
+  ['#16233b', '<path d="M56 118 160 82v158H92z" fill="#ff9a3d"/><circle cx="50" cy="132" r="17" fill="#cbdcff"/>'],
+  ['#2b5596', '<path d="M0 240V166h40v74zM40 240v-104h40v104zM80 240v-52h40v52zM120 240V120h40v120z" fill="#cbdcff"/><path d="M40 136h40v26H40zM120 120h40v26h-40z" fill="#ff9a3d"/>'],
+  ['#7a3a1d', '<circle cx="80" cy="162" r="58" fill="#ffd3a6"/><circle cx="80" cy="162" r="36" fill="#ff9a3d"/><circle cx="80" cy="162" r="14" fill="#7a3a1d"/>'],
+  ['#1c3a8f', '<path d="M0 150q40-34 80 0t80 0v90H0z" fill="#5b8fe0"/><path d="M0 186q40-34 80 0t80 0v54H0z" fill="#a5c8ff"/><circle cx="118" cy="104" r="19" fill="#ffc27a"/>'],
+];
+
+/** Plagát: z TMDB, a keď chýba alebo sa nenačíta, nakreslený s názvom. */
+function posterEl(m, size = 'w342') {
+  const drawn = () => {
+    const n = hash(m.title || '');
+    const [bg, shapes] = ART[((n ^ (n >>> 9)) >>> 0) % ART.length];
+    const art = h('span', { class: 'art' });
+    art.innerHTML = `<svg viewBox="0 0 160 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${shapes}</svg>`;
+    return h('span', { class: 'poster drawn', style: { background: bg } }, art, h('b', {}, m.title));
+  };
+  if (!m.poster) return drawn();
+  const img = h('img', { class: 'poster', src: poster(m.poster, size), alt: '', loading: 'lazy' });
+  img.addEventListener('error', () => img.replaceWith(drawn()));
+  return img;
 }
+
+const metaText = (m) => [typeLabel(m.type), m.year, m.runtime && `${m.runtime} min${m.type === 'serial' ? ' na diel' : ''}`].filter(Boolean).join(', ');
+
+/** Veľký plagát s tvárou toho, kto to chce vidieť. */
+function tile(ctx, m, onclick) {
+  return h('button', { class: 'tile', type: 'button', onclick },
+    h('span', { class: 'poster-box' }, posterEl(m), h('span', { class: 'tile-who' }, face(m.wants || 'both', 36))),
+    h('span', { class: 'todo-title' }, m.title),
+    h('span', { class: 'small muted' }, metaText(m), lockMark(m)));
+}
+
+/** Pozretý film: malý plagát, spoločné hodnotenie a kto ho vybral. */
+function seenRow(ctx, m, all) {
+  const ratings = Object.values(m.ratings || {}).filter(Boolean);
+  const avg = ratings.length ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1).replace('.', ',') : null;
+  return h('div', { class: 'todo-row seen-row' },
+    h('span', { class: 'mini-poster' }, posterEl(m, 'w92')),
+    h('button', { class: 'todo-main', type: 'button', onclick: () => detailSheet(ctx, m, all) },
+      h('span', { class: 'todo-title' }, m.title, lockMark(m)),
+      h('span', { class: 'todo-meta' },
+        avg ? h('span', { class: 'with-ico score-star' }, icon('hviezda', 16), avg) : h('span', {}, 'bez hodnotenia'),
+        m.watchedAt && h('span', {}, dayText(m.watchedAt)))),
+    face(m.pickedBy || 'both', 32));
+}
+
+const dayText = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d}. ${m}. ${y}`; };
 
 function moodPicker(selected) {
   const box = h('div', { class: 'chips' });
   const draw = () => box.replaceChildren(...MOODS.map((x) => h('button', {
     type: 'button', class: 'chip' + (selected.has(x) ? ' on' : ''),
     onclick: () => { selected.has(x) ? selected.delete(x) : selected.add(x); draw(); },
-  }, x)));
+  }, moodLabel(x))));
   draw();
   return box;
 }
@@ -121,15 +160,15 @@ function addSheet(ctx) {
         const r = await search(v);
         if (q.value.trim() !== v) return;
         results.replaceChildren(...(r.length ? r.map((x) => h('button', { type: 'button', class: 'result', onclick: () => { close(); formSheet(ctx, x); } },
-          x.poster ? h('img', { src: poster(x.poster, 'w92'), alt: '' }) : h('div', { class: 'ph' }, '🎬'),
-          h('span', {}, h('strong', {}, x.title), h('br'), h('span', { class: 'small muted' }, [typeLabel(x.type), x.year].filter(Boolean).join(' · '))))) : [h('p', { class: 'muted small' }, 'Nič som nenašiel.')]));
+          x.poster ? h('img', { src: poster(x.poster, 'w92'), alt: '' }) : h('span', { class: 'ph' }, icon('filmy', 22)),
+          h('span', {}, h('strong', {}, x.title), h('br'), h('span', { class: 'small muted' }, [typeLabel(x.type), x.year].filter(Boolean).join(', '))))) : [h('p', { class: 'muted small' }, 'Nič som nenašiel.')]));
       } catch (e) {
         results.replaceChildren(h('p', { class: 'error small' }, 'Vyhľadávanie nefunguje (si offline?). Môžeš pridať ručne.'));
       }
     }, 400);
   });
   const close = sheet('Pridať film', h('div', { class: 'stack' }, q, results,
-    h('button', { type: 'button', class: 'link-btn', onclick: () => { close(); formSheet(ctx, { title: q.value.trim(), type: 'film' }, true); } }, '✍️ Pridať ručne')));
+    h('button', { type: 'button', class: 'link-btn', onclick: () => { close(); formSheet(ctx, { title: q.value.trim(), type: 'film' }, true); } }, 'Pridať ručne')));
   setTimeout(() => q.focus(), 300);
 }
 
@@ -174,7 +213,7 @@ async function formSheet(ctx, base, manual = false) {
   manual ? title : null,
   !manual && status,
   h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Typ'), typeSeg),
-  h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto to chce vidieť'), segmented('w', ctx.whoOptions(), wants, (v) => { wants = v; })),
+  h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto to chce vidieť'), facePicker(ctx.whoOptions(), wants, (v) => { wants = v; })),
   h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Nálada'), moodPicker(moods)),
   manual ? h('div', { class: 'row' }, runtime, genres) : null,
   privateToggle(priv, (v) => { priv = v; }),
@@ -198,21 +237,23 @@ function detailSheet(ctx, m, all) {
   let priv = !!m.private;
   const canPrivate = m.owner === ctx.user.uid;
   const close = sheet(m.title, h('div', { class: 'stack' },
-    h('p', { class: 'small muted' }, [typeLabel(m.type), m.year, m.runtime && `${m.runtime} min`, ...(m.genres || [])].filter(Boolean).join(' · ')),
+    h('div', { class: 'sheet-movie' }, h('span', { class: 'mini-poster big' }, posterEl(m, 'w185')),
+      h('div', { class: 'stack-tight' }, h('span', { class: 'strong' }, metaText(m)), h('span', { class: 'muted' }, (m.genres || []).join(', ')),
+        watched && h('span', { class: 'with-ico' }, face(m.pickedBy || 'both', 28), `Výber: ${ctx.name(m.pickedBy)}`),
+        watched && m.watchedAt && h('span', { class: 'muted' }, dayText(m.watchedAt)))),
     watched ? h('div', { class: 'stack' },
-      h('p', {}, `🎯 Vybral(a): ${ctx.name(m.pickedBy)}${m.watchedAt ? ` · ${m.watchedAt.split('-').reverse().join('. ')}` : ''}`),
       ...[ctx.me, ctx.partner].filter(Boolean).map((p) => h('div', { class: 'field' }, h('span', { class: 'small muted' }, `Hodnotenie: ${p.name}`),
         stars(m.ratings?.[p.id] || 0, (n) => update('movies', m.id, { [`ratings.${p.id}`]: n })))),
-      h('button', { class: 'btn', onclick: () => { close(); update('movies', m.id, { status: 'want', pickedBy: null, watchedAt: null }); } }, '↩️ Vrátiť do „Chceme vidieť“'))
+      h('button', { class: 'btn', onclick: () => { close(); update('movies', m.id, { status: 'want', pickedBy: null, watchedAt: null }); } }, 'Vrátiť do „Chceme“'))
       : h('form', {
         class: 'stack',
         onsubmit: async (e) => { e.preventDefault(); close(); await update('movies', m.id, { wants, moods: [...moods], ...(canPrivate ? { private: priv } : {}) }); toast('Uložené'); },
       },
-      h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto to chce vidieť'), segmented('w', ctx.whoOptions(), wants, (v) => { wants = v; })),
+      h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto to chce vidieť'), facePicker(ctx.whoOptions(), wants, (v) => { wants = v; })),
       h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Nálada'), moodPicker(moods)),
       canPrivate && privateToggle(priv, (v) => { priv = v; }),
       h('button', { class: 'btn' }, 'Uložiť zmeny'),
-      h('button', { type: 'button', class: 'btn primary big', onclick: () => { close(); watchedSheet(ctx, m, all); } }, '✓ Pozreli sme')),
+      h('button', { type: 'button', class: 'btn primary big', onclick: () => { close(); watchedSheet(ctx, m, all); } }, 'Pozreli sme')),
     confirmButton('Zmazať zo zoznamu', () => { close(); remove('movies', m.id); }, 'btn danger')));
 }
 
@@ -227,11 +268,11 @@ function watchedSheet(ctx, m, all) {
       e.preventDefault();
       close();
       await update('movies', m.id, { status: 'watched', pickedBy, watchedAt: today, ratings: { ...(m.ratings || {}), ...ratings } });
-      toast('Uložené do „Pozreté“');
+      toast('Uložené do „Videli sme“');
     },
   },
   h('strong', {}, m.title),
-  h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto vyberal'), segmented('p', people.map((p) => [p.id, p.name]), pickedBy, (v) => { pickedBy = v; })),
+  h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto vyberal'), facePicker(people.map((p) => [p.id, p.name]), pickedBy, (v) => { pickedBy = v; })),
   ...people.map((p) => h('div', { class: 'field' }, h('span', { class: 'small muted' }, `Hodnotenie: ${p.name}`), stars(0, (n) => { ratings[p.id] = n; }))),
   h('button', { class: 'btn primary big' }, 'Uložiť')));
 }
@@ -250,28 +291,28 @@ function randomizer(ctx, movies, f, turn) {
       && matchLength(m.runtime, f.len)
       && (f.mood === 'any' || (m.moods || []).includes(f.mood))
       && (!f.turnOnly || !turn || m.wants === turn || m.wants === 'both' || !m.wants));
-    if (!pool.length) return result.replaceChildren(empty('🤷', 'Nič nespĺňa tieto filtre.'));
+    if (!pool.length) return result.replaceChildren(empty('Nič nespĺňa tieto filtre.'));
     const m = pool[Math.floor(Math.random() * pool.length)];
     result.replaceChildren(h('div', { class: 'stack pop' },
       h('p', { class: 'small muted center' }, `Vybrané z ${pool.length}`),
-      card(ctx, m, movies),
+      h('div', { class: 'picked' }, tile(ctx, m, () => detailSheet(ctx, m, movies))),
       h('div', { class: 'row' },
-        h('button', { class: 'btn grow', onclick: pick }, '🎲 Iný'),
-        h('button', { class: 'btn primary grow', onclick: () => watchedSheet(ctx, m, movies) }, '✓ Pozreli sme'))));
+        h('button', { class: 'btn grow', onclick: pick }, 'Iný'),
+        h('button', { class: 'btn primary grow', onclick: () => watchedSheet(ctx, m, movies) }, 'Pozreli sme'))));
   };
 
   return h('div', { class: 'stack' },
     h('section', { class: 'card stack' },
       h('div', { class: 'grid2' },
-        sel('type', [['any', 'Akýkoľvek typ'], ...TYPES]),
-        sel('genre', [['any', 'Akýkoľvek žáner'], ...genres.map((g) => [g, g])]),
+        sel('type', [['any', 'Každý typ'], ...TYPES]),
+        sel('genre', [['any', 'Každý žáner'], ...genres.map((g) => [g, g])]),
         sel('len', LENGTHS),
-        sel('mood', [['any', 'Akákoľvek nálada'], ...MOODS.map((x) => [x, x])])),
+        sel('mood', [['any', 'Každá nálada'], ...MOODS.map((x) => [x, moodLabel(x)])])),
       turn && h('label', { class: 'switch-row' },
         h('input', { type: 'checkbox', checked: f.turnOnly, onchange: (e) => { f.turnOnly = e.target.checked; } }),
         h('span', { class: 'switch' }),
         h('span', {}, `Len to, čo chce ${ctx.name(turn)} (je na rade)`)),
-      h('button', { class: 'btn primary big', onclick: pick }, '🎲 Vyber nám niečo!')),
+      h('button', { class: 'btn primary big', onclick: pick }, icon('kocka', 22), 'Vylosovať film')),
     result);
 }
 
@@ -288,30 +329,28 @@ function discoverer(ctx, movies, d) {
     const inList = mine.has(keyOf(x.media, x.tmdbId));
     result.replaceChildren(h('div', { class: 'stack pop' },
       h('p', { class: 'small muted center' }, `Vybrané z ${x.total.toLocaleString('sk-SK')} titulov`),
-      h('article', { class: 'movie card discover-card' },
-        x.poster ? h('img', { class: 'poster', src: poster(x.poster, 'w342'), alt: '' }) : h('div', { class: 'poster ph' }, '🎬'),
-        h('div', { class: 'movie-info' },
-          h('strong', {}, x.title),
-          x.originalTitle && x.originalTitle !== x.title && h('div', { class: 'small muted' }, x.originalTitle),
-          h('div', { class: 'small muted' }, [typeLabel(x.type), x.year, x.runtime && `${x.runtime} min${x.type === 'serial' ? '/diel' : ''}`].filter(Boolean).join(' · ')),
-          x.genres?.length ? h('div', { class: 'small muted' }, x.genres.slice(0, 3).join(', ')) : null,
-          h('div', { class: 'pills' }, x.vote && h('span', { class: 'pill' }, `⭐ ${String(x.vote).replace('.', ',')} / 10`), h('span', { class: 'pill' }, `${x.votes.toLocaleString('sk-SK')} hlasov`)))),
+      h('div', { class: 'picked' }, h('div', { class: 'tile' }, h('span', { class: 'poster-box' }, posterEl(x)),
+        h('span', { class: 'todo-title' }, x.title),
+        x.originalTitle && x.originalTitle !== x.title && h('span', { class: 'small muted' }, x.originalTitle),
+        h('span', { class: 'small muted' }, metaText(x)),
+        x.genres?.length ? h('span', { class: 'small muted' }, x.genres.slice(0, 3).join(', ')) : null,
+        x.vote && h('span', { class: 'with-ico score-star small' }, icon('hviezda', 16), `${String(x.vote).replace('.', ',')} z 10, ${x.votes.toLocaleString('sk-SK')} hlasov`))),
       x.overview && h('p', { class: 'small overview' }, x.overview),
       h('div', { class: 'row' },
-        h('button', { class: 'btn grow', onclick: pick }, '🎲 Iný'),
+        h('button', { class: 'btn grow', onclick: pick }, 'Iný'),
         inList
-          ? h('button', { class: 'btn primary grow', disabled: true }, '✓ Je v zozname')
+          ? h('button', { class: 'btn primary grow', disabled: true }, 'Je v zozname')
           : h('button', { class: 'btn primary grow', onclick: () => formSheet(ctx, x) }, '+ Do zoznamu'))));
   };
 
   const pick = async () => {
-    result.replaceChildren(h('p', { class: 'muted small center' }, '🎲 Hľadám…'));
+    result.replaceChildren(h('p', { class: 'muted small center' }, 'Hľadám…'));
     const exclude = new Set([...mine, ...d.shown]);
     try {
       const { item, total } = await discover(d, exclude);
       if (!item) {
         d.last = null;
-        return result.replaceChildren(empty('🤷', total ? 'Všetky nájdené tituly už poznáte. Skús iné filtre.' : 'Nič sa nenašlo. Skús znížiť hodnotenie alebo zmeniť filtre.'));
+        return result.replaceChildren(empty(total ? 'Všetky nájdené tituly už poznáte. Skús iné filtre.' : 'Nič sa nenašlo. Skús znížiť hodnotenie alebo zmeniť filtre.'));
       }
       d.shown.add(keyOf(item.media, item.tmdbId));
       d.last = { ...item, total };
@@ -332,15 +371,15 @@ function discoverer(ctx, movies, d) {
     h('section', { class: 'card stack' },
       h('div', { class: 'grid2' },
         sel('type', [['any', 'Film aj seriál'], ...TYPES]),
-        sel('genre', [['any', 'Akýkoľvek žáner'], ...GENRES.map(([n]) => [n, n])]),
-        sel('rating', RATINGS.map((r) => [r, r === 'any' ? 'Akékoľvek hodnotenie' : `⭐ aspoň ${r.replace('.', ',')}`])),
+        sel('genre', [['any', 'Každý žáner'], ...GENRES.map(([n]) => [n, n])]),
+        sel('rating', RATINGS.map((r) => [r, r === 'any' ? 'Každé hodnotenie' : `Aspoň ${r.replace('.', ',')}`])),
         sel('len', LENGTHS),
         sel('year', YEARS)),
       h('label', { class: 'switch-row' },
         h('input', { type: 'checkbox', checked: d.netflix, onchange: (e) => { d.netflix = e.target.checked; } }),
         h('span', { class: 'switch' }),
         h('span', {}, 'Len to, čo je na Netflixe (SK)')),
-      h('button', { class: 'btn primary big', onclick: pick }, '✨ Nájdi nám niečo nové!'),
+      h('button', { class: 'btn primary big', onclick: pick }, icon('kocka', 22), 'Nájsť niečo nové'),
       h('p', { class: 'small muted' }, 'Hodnotenie je priemer hlasov používateľov TMDB (nie IMDb ani ČSFD). Neznáme tituly s malým počtom hlasov sa neponúkajú. Čo už máte v zozname alebo ste videli, sa neponúkne.')),
     result);
 }

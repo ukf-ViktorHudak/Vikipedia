@@ -33,10 +33,12 @@ export const NEUTRAL = '🙂';
 
 const state = { people: [], square: null, statuses: [] };
 
+export const people = () => state.people.slice(0, 2);
+
 /** Kto má ktorý tvar. Predvolene má kvetinu ten, komu meno končí na „a“; v Nastaveniach sa to dá vymeniť. */
-export function shapeOf(id, people = state.people, square = state.square) {
-  if (square && people.some((p) => p.id === square)) return id === square ? 'square' : 'flower';
-  const flower = people.find((p) => /a$/i.test((p.name || '').trim())) || (people.length > 1 && people[1]);
+export function shapeOf(id, all = state.people, square = state.square) {
+  if (square && all.some((p) => p.id === square)) return id === square ? 'square' : 'flower';
+  const flower = all.find((p) => /a$/i.test((p.name || '').trim())) || (all.length > 1 && all[1]);
   return flower && flower.id === id ? 'flower' : 'square';
 }
 
@@ -50,17 +52,20 @@ function svg(shape, emoji) {
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${SHAPES[shape]}" fill="var(--p-${shape})"/>${LOOKS[emoji] || LOOKS[NEUTRAL]}</svg>`;
 }
 
-/** Tvár s pevne daným výrazom (napr. vo výbere nálady). Obsah je pevný, nie od používateľa, preto innerHTML. */
-export function moodFace(id, emoji, size = 56) {
-  const el = h('span', { class: `face face-${shapeOf(id)}`, style: { width: `${size}px`, height: `${size}px` } });
-  el.innerHTML = svg(shapeOf(id), emoji);
+/** Tvár podľa tvaru, bez človeka (prihlásenie ešte nevie, kto sme). Obsah je pevný, nie od používateľa, preto innerHTML. */
+export function shapeFace(shape, emoji, size = 56) {
+  const el = h('span', { class: `face face-${shape}`, style: { width: `${size}px`, height: `${size}px` } });
+  el.innerHTML = svg(shape, emoji);
   return el;
 }
+
+/** Tvár človeka s pevne daným výrazom (napr. vo výbere nálady). */
+export const moodFace = (id, emoji, size) => shapeFace(shapeOf(id), emoji, size);
 
 /** Živá tvár človeka; keď si zmení náladu, prekreslí sa sama. id 'both' = obe tváre. */
 export function face(id, size = 32) {
   if (id === 'both') {
-    return h('span', { class: 'duo', role: 'img', 'aria-label': 'Obaja' }, ...state.people.slice(0, 2).map((p) => face(p.id, size - 2)));
+    return h('span', { class: 'duo', role: 'img', 'aria-label': 'Obaja' }, ...people().map((p) => face(p.id, size - 2)));
   }
   const el = moodFace(id, moodOf(id) || NEUTRAL, size);
   el.dataset.who = id;

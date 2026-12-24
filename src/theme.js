@@ -3,7 +3,7 @@ export const getTheme = () => localStorage.getItem('theme') || 'auto';
 
 /** Pruh s hodinami hore dostane farbu hlavičky práve otvorenej sekcie. */
 export function paintBar() {
-  const el = document.querySelector('.hero, .sec-head:not(.plain)') || document.body;
+  const el = document.querySelector('.hello, .hero, .sec-head:not(.plain)') || document.body;
   const c = document.createElement('canvas').getContext('2d');
   c.fillStyle = getComputedStyle(el).backgroundColor;
   c.fillRect(0, 0, 1, 1);

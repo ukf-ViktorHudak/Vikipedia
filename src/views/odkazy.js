@@ -37,7 +37,7 @@ export function render(el, ctx) {
 
   return watch('notes', (notes) => {
     notes.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    if (!notes.length) return list.replaceChildren(empty('🧲', 'Chladnička je prázdna. Nechaj odkaz!'));
+    if (!notes.length) return list.replaceChildren(empty('Chladnička je prázdna. Nechaj odkaz!'));
     const colors = noteColors(notes.map((n) => n.id));
     list.replaceChildren(...notes.map((n, i) => h('article', {
       class: `note note-${colors[i]}`, style: `--tilt: ${tilt(n.id)}deg`, onclick: () => edit(ctx, n),

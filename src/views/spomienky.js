@@ -3,6 +3,8 @@
 // malý náhľad je v spomienke, plná fotka v kolekcii memoryPhotos a načíta sa až po otvorení.
 import { h, header, sheet, confirmButton, empty, fill, isoDate, toast } from '../ui.js';
 import { watch, update, remove, removeMany, getOne, newId, put } from '../data.js';
+import { face } from '../faces.js';
+import { icon } from '../icons.js';
 import { fitSize, onThisDay, yearsAgo } from '../calc.js';
 
 export const MAX_PHOTOS = 3;
@@ -11,6 +13,7 @@ const THUMB_PX = 360;
 const MAX_CHARS = 900_000; // Firestore dovolí najviac ~1 MB na dokument
 
 const MONTHS = ['januára', 'februára', 'marca', 'apríla', 'mája', 'júna', 'júla', 'augusta', 'septembra', 'októbra', 'novembra', 'decembra'];
+const dayText = (iso) => { const [, m, d] = iso.split('-').map(Number); return `${d}. ${MONTHS[m - 1]}`; };
 const dateText = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d}. ${MONTHS[m - 1]} ${y}`; };
 
 /** Zmenší fotku v telefóne a vráti ju ako text (data URL, JPEG). */
@@ -43,30 +46,33 @@ export function render(el, ctx) {
   const list = h('div', { class: 'stack' });
   el.append(header('spomienky', 'Spomienky', h('button', { class: 'btn primary', onclick: () => edit() }, '+ Spomienka')), list);
 
-  const card = (m) => h('button', { class: 'card memory', type: 'button', onclick: () => open(m) },
-    (m.thumbs || []).length > 0 && h('div', { class: 'memory-thumbs n' + m.thumbs.length },
-      ...m.thumbs.map((t) => h('img', { src: t, alt: '', loading: 'lazy' }))),
-    h('div', { class: 'stack-tight' },
-      h('span', { class: 'small muted' }, dateText(m.date)),
-      h('span', { class: 'todo-title' }, m.title),
-      m.text && h('span', { class: 'small clamp' }, m.text)));
+  /** S fotkou: veľká fotka a pod ňou text. Bez fotky: farebný lístok. */
+  const card = (m) => {
+    const n = (m.thumbs || []).length;
+    return h('button', { class: 'memory' + (n ? '' : ' block'), type: 'button', style: '--k: var(--s-spomienky)', onclick: () => open(m) },
+      n > 0 && h('span', { class: 'memory-thumbs n' + n }, ...m.thumbs.map((t) => h('img', { src: t, alt: '', loading: 'lazy' }))),
+      h('span', { class: 'stack-tight' },
+        h('span', { class: 'small' }, dayText(m.date)),
+        h('span', { class: 'memory-title' }, m.title),
+        m.text && h('span', { class: 'clamp' }, m.text)));
+  };
 
   const draw = () => {
-    if (!memories.length) return fill(list, empty('📸', 'Zapíšte si prvú spoločnú spomienku.'));
+    if (!memories.length) return fill(list, empty('Zapíšte si prvú spoločnú spomienku.'));
     const sorted = [...memories].sort((a, b) => b.date.localeCompare(a.date));
     const today = onThisDay(memories);
     const years = [...new Set(sorted.map((m) => m.date.slice(0, 4)))];
     fill(list,
-      today.length > 0 && h('section', { class: 'card card-soon stack-tight' },
-        h('h3', { class: 'cat-title' }, 'V tento deň'),
-        ...today.map((m) => h('button', { class: 'link-btn left', onclick: () => open(m) }, `${yearsAgo(m.date)}: ${m.title}`))),
-      years.map((y) => [h('h3', { class: 'year-title' }, y), ...sorted.filter((m) => m.date.startsWith(y)).map(card)]));
+      today.length > 0 && h('section', { class: 'stack' }, h('h2', { class: 'group-title' }, 'V tento deň'),
+        ...today.map((m) => h('button', { class: 'block today', type: 'button', style: '--k: var(--s-rande)', onclick: () => open(m) },
+          h('span', { class: 'strong' }, yearsAgo(m.date)), h('span', { class: 'memory-title' }, m.title)))),
+      years.map((y) => h('section', { class: 'stack' }, h('h2', { class: 'home-title' }, y), ...sorted.filter((m) => m.date.startsWith(y)).map(card))));
   };
 
   async function open(m) {
     const photos = h('div', { class: 'stack' }, ...(m.thumbs || []).map((t) => h('img', { class: 'memory-photo', src: t, alt: '' })));
     const close = sheet(m.title, h('div', { class: 'stack' },
-      h('div', { class: 'small muted' }, dateText(m.date), m.owner ? ` · zapísal(a) ${ctx.name(m.owner)}` : ''),
+      h('div', { class: 'with-ico muted' }, m.owner && face(m.owner, 28), dateText(m.date)),
       m.text && h('p', { class: 'pre' }, m.text),
       photos,
       h('button', { class: 'btn', onclick: () => { close(); edit(m); } }, 'Upraviť')));
@@ -93,7 +99,7 @@ export function render(el, ctx) {
     const drawGrid = () => fill(grid,
       photos.map((p, i) => h('div', { class: 'photo-tile' }, h('img', { src: p.thumb, alt: '' }),
         h('button', { type: 'button', class: 'photo-x', 'aria-label': 'Odstrániť fotku', onclick: () => { if (p.id) removed.push(p.id); photos.splice(i, 1); drawGrid(); } }, '✕'))),
-      photos.length < MAX_PHOTOS && h('button', { type: 'button', class: 'photo-tile add', onclick: () => picker.click() }, '＋ Fotka'));
+      photos.length < MAX_PHOTOS && h('button', { type: 'button', class: 'photo-tile add', onclick: () => picker.click() }, icon('plus', 26), 'Fotka'));
     drawGrid();
     const saveBtn = h('button', { class: 'btn primary big' }, 'Uložiť');
     const err = h('p', { class: 'error' });

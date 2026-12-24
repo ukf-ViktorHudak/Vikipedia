@@ -21,7 +21,7 @@ Súkromná zdieľaná appka pre Viktora a Viktóriu. Firebase Spark (Firestore +
 ## Nový vzhľad „Modrá a oranžová“ 🟦🟧
 Audit a klikací náhľad schválené 24. 12. 2026 (vybraná paleta modrá + oranžová, bez ružovej). Dáta sa nemenia.
 
-### Prvá časť – NAPROGRAMOVANÁ, čaká na zlúčenie
+### Prvá časť – NAPROGRAMOVANÁ, čaká na zlúčenie (PR #17, nasadí sa naraz s druhou)
 - [x] Paleta, písma Gabarito + Figtree (lístky ostávajú rukopisné), farebná hlavička v každej sekcii
 - [x] Tváre: každý má svoj tvar a farbu, výraz ukazuje dnešný Stav dňa; všade ukazujú, koho sa vec týka. V Nastaveniach sa dajú vymeniť (`settings/faces`)
 - [x] Spodná lišta s veľkým plusom: pridá úlohu, nákup, odkaz alebo výdavok odkiaľkoľvek; v ostatných sekciách pridá vec do danej sekcie
@@ -31,10 +31,16 @@ Audit a klikací náhľad schválené 24. 12. 2026 (vybraná paleta modrá + ora
 - [x] Opravené nečitateľné štítky pri zmeškaných úlohách a povinnostiach
 - [ ] Skúška na iPhone po nasadení (hlavne farba pruhu s hodinami hore)
 
-### Druhá časť – ČAKÁ
-- [ ] Filmy (plagáty), Výdavky (hojdačka), Výlety (veľký odpočet), Rande, Wishlist, Rozhovor, Spomienky, Povinnosti
-- [ ] Viac so živými údajmi v blokoch
-- [ ] Prihlásenie a ikona appky (teraz ešte ružové), emoji nahradiť ikonkami, texty bez „(a)“
+### Druhá časť – NAPROGRAMOVANÁ, čaká na zlúčenie (tiež PR #17)
+- [x] Filmy: mriežka plagátov (bez plagátu appka nakreslí vlastný), tvár ukazuje, kto to chce vidieť
+- [x] Výdavky: hojdačka s tvárami, kto zaplatil viac, je dole
+- [x] Výlety: veľký odpočet dní, pruh balenia; plus v detaile výletu pridáva do balenia / vybavovačiek
+- [x] Povinnosti: odškrtávanie krúžkom ako v To-do, „Späť“, skóre za mesiac pri tvárach
+- [x] Rande (srdiečka podľa cieľa), Wishlist, Rozhovor (tváre pri otázkach), Spomienky (veľké fotky)
+- [x] Viac: každý blok ukazuje, čo je v ňom nové (`src/views/viac.js`)
+- [x] Prihlásenie a ikona appky s dvoma tvárami, bez ružovej (zdroj ikony `public/icon.svg`)
+- [x] Emoji nahradené ikonkami, texty bez „(a)“. V databáze emoji ostávajú (nálady), menia sa len pri zobrazení
+- [ ] Skúška na iPhone po nasadení; novú ikonu iPhone ukáže až po odstránení appky z plochy a novom pridaní
 
 ## Fáza 2 – HOTOVÁ (PR #3, zlúčená a nasadená 14. 12. 2026)
 ### Rande 💘

@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { h, fill, toast, segmented, header } from './ui.js';
 import { login, logout, onUser, redirectResult } from './firebase.js';
 import { setUid, ensureUser, watchUsers, checkAccess, setMyName, setMyTabs, exportAll, watch, watchStatuses, watchSetting, saveSetting } from './data.js';
-import { setFaces, shapeOf, face } from './faces.js';
+import { setFaces, shapeOf, shapeFace, face } from './faces.js';
 import { quickAdd, isQuick } from './pridat.js';
 import { applyTheme, getTheme, setTheme, paintBar } from './theme.js';
 import { pushState, enablePush, disablePush, refreshPush } from './push.js';
@@ -20,7 +20,7 @@ import * as vydavky from './views/vydavky.js';
 import * as vylety from './views/vylety.js';
 import * as wishlist from './views/wishlist.js';
 import * as spomienky from './views/spomienky.js';
-import * as spolu from './views/spolu.js';
+import * as viac from './views/viac.js';
 import * as domov from './views/domov.js';
 
 applyTheme();
@@ -69,26 +69,26 @@ ctx.whoOptions = () => [
   ['both', 'Obaja'],
 ];
 
-function screen(...children) {
-  root.replaceChildren(h('main', { class: 'center-screen' }, ...children));
+/** Celá obrazovka s dvoma tvárami (prihlásenie, načítavanie, bez prístupu). */
+function screen(mood, ...children) {
+  root.replaceChildren(h('main', { class: 'hello' },
+    h('div', { class: 'hello-faces', 'aria-hidden': 'true' }, shapeFace('square', mood, 170), shapeFace('flower', mood, 170)),
+    h('h1', {}, 'Vikipedia'), ...children));
+  paintBar();
 }
 
 function loginScreen(err) {
-  screen(
-    h('div', { class: 'logo-big' }, '💞'),
-    h('h1', { class: 'brand' }, 'Vikipedia'),
-    h('p', { class: 'muted' }, 'Naša spoločná appka'),
-    h('button', { class: 'btn primary big', onclick: () => login().catch((e) => loginScreen(e)) }, 'Prihlásiť sa cez Google'),
-    err && h('p', { class: 'error' }, `Prihlásenie zlyhalo (${err.code || err.message}). Skús to znova.`),
+  screen('🙂',
+    h('p', {}, 'Všetko naše na jednom mieste'),
+    h('button', { class: 'btn big', onclick: () => login().catch((e) => loginScreen(e)) }, 'Prihlásiť sa cez Google'),
+    err && h('p', { class: 'hello-error', role: 'alert' }, `Prihlásenie zlyhalo (${err.code || err.message}). Skús to znova.`),
   );
 }
 
 function noAccessScreen(user) {
-  screen(
-    h('div', { class: 'logo-big' }, '🔐'),
-    h('h1', {}, 'Tento účet nemá prístup'),
-    h('p', { class: 'muted' }, `Prihlásený ako ${user.email}. Appka je len pre nás dvoch.`),
-    h('button', { class: 'btn', onclick: logout }, 'Odhlásiť sa'),
+  screen('😔',
+    h('p', {}, `Účet ${user.email} sem nemá prístup. Appka je len pre nás dvoch.`),
+    h('button', { class: 'btn big', onclick: logout }, 'Odhlásiť sa'),
   );
 }
 
@@ -141,30 +141,14 @@ function route() {
     content.replaceChildren();
     cleanup = sec.view.render(content, ctx) || null;
   } else if (sec) {
-    content.replaceChildren(header(sec.id, sec.label), h('div', { class: 'empty' }, h('div', { class: 'empty-emoji' }, '🚧'), h('p', {}, 'Čoskoro. Na tejto sekcii sa ešte pracuje.')));
+    content.replaceChildren(header(sec.id, sec.label), h('div', { class: 'empty' }, h('p', {}, 'Čoskoro. Na tejto sekcii sa ešte pracuje.')));
   } else if (id === 'nastavenia') {
     content.replaceChildren(settings());
   } else {
-    content.replaceChildren(more());
+    content.replaceChildren();
+    cleanup = viac.render(content, ctx, SECTIONS.filter((s) => s.group && !inNav(s.id)));
   }
   paintBar();
-}
-
-// Tajné: 5 rýchlych ťuknutí na nadpis „Viac“ otvorí počítadlo „spolu“.
-function hideEgg(head) {
-  spolu.secretTap(head.querySelector('h1'), spolu.open);
-  return head;
-}
-
-function more() {
-  return h('div', { class: 'stack' },
-    hideEgg(header('viac', 'Viac')),
-    ...[...new Set(SECTIONS.filter((s) => s.group && !inNav(s.id)).map((s) => s.group))].map((g) => h('section', { class: 'menu-group' },
-      h('h2', { class: 'group-title' }, g),
-      h('div', { class: 'menu-grid' },
-        ...SECTIONS.filter((s) => s.group === g && !inNav(s.id)).map((s) => h('a', { class: 'block', href: `#/${s.id}`, style: `--k: var(--s-${s.id})` },
-          h('h3', {}, s.label), h('span', { class: 'low' }, icon(s.id, 28))))))),
-    h('a', { class: 'btn big', href: '#/nastavenia' }, 'Nastavenia'));
 }
 
 /** Kto má ktorú tvár. Platí pre oboch, dá sa len vymeniť. */
@@ -225,7 +209,7 @@ function settings() {
     h('section', { class: 'card stack' },
       h('h3', {}, 'Záloha'),
       h('p', { class: 'muted small' }, 'Stiahne všetky dáta, ktoré vidíš, do súboru.'),
-      h('button', { class: 'btn', onclick: downloadExport }, '⬇️ Exportovať dáta')),
+      h('button', { class: 'btn', onclick: downloadExport }, 'Stiahnuť zálohu')),
     h('section', { class: 'card stack' },
       h('p', { class: 'muted small' }, `Prihlásený ako ${ctx.user.email}`),
       h('button', { class: 'btn danger', onclick: logout }, 'Odhlásiť sa')),
@@ -236,7 +220,7 @@ function settings() {
 // Upozornenia na nové odkazy (len na tomto zariadení).
 function pushCard() {
   const body = h('div', { class: 'stack' });
-  const card = h('section', { class: 'card stack' }, h('h3', {}, '🔔 Upozornenia na nové odkazy'), body);
+  const card = h('section', { class: 'card stack' }, h('h3', {}, 'Upozornenia na nové odkazy'), body);
   const draw = async () => {
     const st = await pushState();
     const note = (t) => h('p', { class: 'muted small' }, t);
@@ -254,7 +238,7 @@ function pushCard() {
       body.replaceChildren(
         note('Keď partner pridá odkaz, hneď ti príde upozornenie na toto zariadenie.'),
         h('button', { class: 'btn primary', onclick: async () => {
-          try { await enablePush(ctx.user.uid); toast('Upozornenia zapnuté 🔔'); } catch (e) {
+          try { await enablePush(ctx.user.uid); toast('Upozornenia zapnuté'); } catch (e) {
             console.warn('[push]', e);
             toast(e.message === 'denied' ? 'Upozornenia neboli povolené' : 'Nepodarilo sa zapnúť upozornenia');
           }
@@ -283,7 +267,7 @@ onUser(async (user) => {
   unsubShared.forEach((u) => u()); unsubShared = [];
   ctx.user = null;
   if (!user) return loginScreen();
-  screen(h('div', { class: 'logo-big spin' }, '💞'));
+  screen('🙂', h('p', { role: 'status' }, 'Načítavam…'));
   let ok;
   try { ok = await checkAccess(); } catch (e) { ok = true; } // offline: dôverujeme cache
   if (!ok) return noAccessScreen(user);

@@ -16,9 +16,14 @@ const P = {
   povinnosti: '<path d="M15 3 10.5 11"/><path d="M6 12h9l1.5 9h-12z"/><path d="M9 15v6M12.5 15v6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   back: '<path d="m14 6-6 6 6 6"/>',
+  kocka: '<rect x="4" y="4" width="16" height="16" rx="5"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01"/>',
+  odkaz: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  hviezda: '<path class="solid" d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>',
+  srdce: '<path class="solid" d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+  sipka: '<path d="m9 6 6 6-6 6"/>',
   zamok: '<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   odomknute: '<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
-  nastavenia: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  nastavenia: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/>',
 };
 
 /** Vráti <span> s ikonkou. Text ikoniek je pevný (nie od používateľa), preto innerHTML je tu bezpečné. */

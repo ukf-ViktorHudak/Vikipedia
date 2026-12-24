@@ -1,5 +1,6 @@
 // Malé pomôcky na tvorbu HTML bez frameworku.
 import { icon } from './icons.js';
+import { face } from './faces.js';
 
 /** h('button', { class: 'x', onclick: fn }, 'Text', ...) */
 export function h(tag, props = {}, ...children) {
@@ -77,10 +78,14 @@ export function privateToggle(checked, onChange) {
   return h('label', { class: 'switch-row' },
     h('input', { type: 'checkbox', checked, onchange: (e) => onChange(e.target.checked) }),
     h('span', { class: 'switch' }),
-    h('span', {}, '🔒 Len pre mňa'));
+    h('span', { class: 'with-ico' }, icon('zamok', 18), 'Len pre mňa'));
 }
 
-export const empty = (emoji, text) => h('div', { class: 'empty' }, h('div', { class: 'empty-emoji' }, emoji), h('p', {}, text));
+/** Malý zámok pri veciach „len pre mňa“. */
+export const lockMark = (x) => x.private && h('span', { class: 'lock-mark', role: 'img', 'aria-label': 'Len pre teba' }, icon('zamok', 15));
+
+/** Prázdny zoznam: naše dve tváre a veta, čo s tým. */
+export const empty = (text) => h('div', { class: 'empty' }, face('both', 64), h('p', {}, text));
 
 // Sekcie bez farebnej hlavičky.
 const PLAIN = ['viac', 'nastavenia'];
@@ -107,13 +112,13 @@ export function fill(el, ...children) {
   el.replaceChildren(...children.flat(Infinity).filter((c) => c != null && c !== false));
 }
 
-/** Hodnotenie 1–5 hviezdičkami (symbol sa dá zmeniť, napr. na srdiečka). */
-export function stars(value, onSet, symbol = '★') {
+/** Hodnotenie 1–5. symbol = 'hviezda' alebo 'srdce'. */
+export function stars(value, onSet, symbol = 'hviezda') {
   const box = h('div', { class: 'stars', role: 'radiogroup' });
   const draw = (v) => box.replaceChildren(...[1, 2, 3, 4, 5].map((n) => h('button', {
     type: 'button', class: 'star' + (n <= v ? ' on' : ''), 'aria-label': `${n} z 5`,
     onclick: () => { draw(n); onSet(n); },
-  }, symbol)));
+  }, icon(symbol, 28))));
   draw(value);
   return box;
 }

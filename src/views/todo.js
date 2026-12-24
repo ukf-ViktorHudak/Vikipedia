@@ -1,6 +1,6 @@
 // To-do – úloha, termín, kto ju má urobiť. Zmeškané majú výrazný štítok „mešká“.
 // Úlohy sa dajú triediť do priečinkov: vlastné (Domov, Práca…) a výlety (každý výlet má svoj priečinok).
-import { h, header, sheet, confirmButton, privateToggle, empty, isoDate, fill, choice, toast } from '../ui.js';
+import { h, header, sheet, confirmButton, privateToggle, lockMark, empty, isoDate, fill, choice, toast } from '../ui.js';
 import { watch, add, update, remove, removeMany, watchSetting, saveSetting } from '../data.js';
 import { todoFolder, folderChips, plural } from '../calc.js';
 import { face, facePicker } from '../faces.js';
@@ -45,13 +45,16 @@ export function setDone(t, done) {
 /** Názvy vlastných priečinkov: uložené v nastaveniach + tie, ktoré majú úlohy (ak by niekto priečinok zmazal). */
 export const ownFolders = (saved, todos) => [...new Set([...saved, ...todos.map((t) => t.folder).filter(Boolean)])];
 
-/** Názov priečinka podľa kľúča ('f:Domov' → 'Domov', 't:id' → '✈️ Japonsko'). */
+/** Názov priečinka podľa kľúča ('f:Domov' → 'Domov', 't:id' → 'Japonsko'). */
 export function folderName(key, trips) {
   if (!key) return null;
   if (key.startsWith('f:')) return key.slice(2);
   const t = trips.find((x) => x.id === key.slice(2));
-  return t ? '✈️ ' + t.title : null;
+  return t ? t.title : null;
 }
+
+/** Menovka na prepínač: výlet má pred názvom kufor. */
+const folderLabel = (key, name) => (key.startsWith('t:') ? [icon('vylety', 18), name] : name);
 
 /** Jeden riadok úlohy. opts.trips = výlety (na menovku priečinka), opts.showFolder = ukázať menovku. */
 export function todoRow(t, ctx, opts = {}) {
@@ -59,7 +62,7 @@ export function todoRow(t, ctx, opts = {}) {
   return h('div', { class: 'todo-row' + (t.done ? ' done' : '') },
     h('input', { type: 'checkbox', checked: !!t.done, 'aria-label': `Hotovo: ${t.title}`, onchange: (e) => setDone(t, e.target.checked) }),
     h('button', { class: 'todo-main', type: 'button', onclick: () => opts.onEdit?.(t) },
-      h('span', { class: 'todo-title' }, t.title, t.private ? ' 🔒' : ''),
+      h('span', { class: 'todo-title' }, t.title, lockMark(t)),
       h('span', { class: 'todo-meta' },
         t.due && (t.done ? h('span', {}, dueLabel(t.due)) : dueTag(t.due)),
         folder && h('span', {}, folder))),
@@ -80,7 +83,7 @@ export function todoList(shown, row, state, redraw, emptyText = 'Všetko hotové
       group('Teraz', now),
       group('Neskôr', later),
       group('Bez termínu', nodate),
-    ] : [empty('🎉', emptyText)]),
+    ] : [empty(emptyText)]),
     done.length ? h('section', { class: 'done-box' },
       h('div', { class: 'row between' },
         h('button', { class: 'link-btn', onclick: () => { state.showDone = !state.showDone; redraw(); } }, `${state.showDone ? '▾' : '▸'} Hotové (${done.length})`),
@@ -120,7 +123,7 @@ export function render(el, ctx) {
     if (!['all', 'mine'].includes(folder) && !chips.some(([k]) => k === folder)) folder = 'all';
     const tripId = folder.startsWith('t:') ? folder.slice(2) : null;
     fill(chipsBox, h('div', { class: 'chips scroll-x' },
-      [['all', 'Všetko'], ['mine', 'Moje'], ...chips].map(([k, l]) => h('button', { type: 'button', class: 'chip' + (k === folder ? ' on' : ''), onclick: () => setFolder(k) }, l)),
+      [['all', 'Všetko'], ['mine', 'Moje'], ...chips].map(([k, l]) => h('button', { type: 'button', class: 'chip' + (k === folder ? ' on' : ''), onclick: () => setFolder(k) }, folderLabel(k, l))),
       h('button', { type: 'button', class: 'chip dashed', 'aria-label': 'Nový priečinok', onclick: () => newFolder(folders(), saved, setFolder) }, icon('plus', 18))));
     fill(tools, folder.startsWith('f:') && h('div', { class: 'row folder-tools' },
       h('button', { class: 'btn small', onclick: () => editFolder(folder.slice(2), saved, todos, setFolder) }, 'Upraviť priečinok')),
@@ -211,7 +214,7 @@ export function todoForm(ctx, t, opts, close) {
   }));
   due.addEventListener('change', drawQuick);
   drawQuick();
-  const folderOpts = [['', 'Žiadny'], ...folderChips(opts.folders || [], trips)];
+  const folderOpts = [['', 'Žiadny'], ...folderChips(opts.folders || [], trips).map(([k, l]) => [k, folderLabel(k, l)])];
   // Úloha z výletu, ktorý už bol, si svoj výlet ponechá aj vo výbere.
   if (fkey && !folderOpts.some(([k]) => k === fkey)) folderOpts.push([fkey, folderName(fkey, trips) || fkey.slice(2)]);
   // Nový priečinok sa dá založiť priamo tu, bez odchodu z formulára.
