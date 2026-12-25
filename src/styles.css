@@ -331,6 +331,20 @@ input[type="checkbox"]:checked::after { transform: rotate(-45deg) scale(1); }
 .tile-who { position: absolute; right: 9px; bottom: 9px; display: flex; }
 /* Presúvanie filmov ťahaním (src/drag.js) */
 .total-line { display: flex; flex-direction: column; gap: 2px; }
+.film-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.film-group { display: flex; flex-direction: column; gap: 12px; }
+.film-group + .film-group { margin-top: 14px; }
+.film-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+button.film-head { min-height: 44px; align-items: center; cursor: pointer; }
+.film-head .group-title { margin: 0; }
+/* Hromadné priradenie do priečinka */
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px 10px; }
+.pick { display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; line-height: 1.25; cursor: pointer; }
+.pick .poster { border-radius: 14px; }
+.pick .poster.drawn b { font-size: 14px; margin: 10px 9px 0; }
+.pick.on .poster-box { outline: 4px solid var(--accent); outline-offset: -4px; border-radius: 14px; }
+.pick.on .poster-box::after { content: '✓'; position: absolute; right: 7px; top: 7px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--warn); color: #111a3d; font-weight: 700; }
+.pick-foot { position: sticky; bottom: 0; padding-top: 6px; }
 .posters.sortable { position: relative; }
 .sortable .tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .sortable .tile img { pointer-events: none; }

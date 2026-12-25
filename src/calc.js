@@ -259,3 +259,13 @@ export function minutesText(n) {
   const rest = n % 60;
   return n < 60 ? min : `${min} (${Math.floor(n / 60)} h${rest ? ` ${rest} min` : ''})`;
 }
+
+/**
+ * Zoradí filmy podľa vydania, najstarší prvý. dates = { id: 'YYYY-MM-DD' } pre filmy, ktoré dátum ešte nemajú uložený.
+ * Bez dátumu platí rok, filmy bez roku idú na koniec. Vráti [[id, order], …] pre celý zoznam.
+ */
+export function releaseOrder(sorted, dates = {}) {
+  const when = (m) => m.released || dates[m.id] || (m.year ? String(m.year) : '9999');
+  const first = Math.min(...sorted.map(movieOrder));
+  return [...sorted].sort((a, b) => when(a).localeCompare(when(b))).map((m, i) => [m.id, first + i]);
+}

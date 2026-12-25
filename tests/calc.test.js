@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addDays, choreDone, choreWho, money, parseMoney, owedFor, balance, monthlyTotals,
-  tripState, countdown, nextTrip, onThisDay, yearsAgo, fitSize, todoFolder, folderChips, sortMovies, moveMovie, totalRuntime, minutesText,
+  tripState, countdown, nextTrip, onThisDay, yearsAgo, fitSize, todoFolder, folderChips, sortMovies, moveMovie, totalRuntime, minutesText, releaseOrder,
 } from '../src/calc.js';
 
 const D = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 15); };
@@ -149,4 +149,13 @@ test('filmy: súčet minút bez seriálov a filmov bez dĺžky', () => {
   assert.equal(minutesText(187), '187 min (3 h 7 min)');
   assert.equal(minutesText(120), '120 min (2 h)');
   assert.equal(minutesText(45), '45 min');
+});
+
+test('filmy: zoradenie podľa vydania, bez roku na koniec, nový film stále navrch', () => {
+  const l = [{ ...film('a', 400), year: '2025' }, { ...film('b', 300), released: '2023-11-08' }, film('c', 200),
+    { ...film('d', 100), year: '2023' }, { ...film('e', 50), released: '2008-04-30' }];
+  const o = new Map(releaseOrder(sortMovies(l), { d: '2023-05-03' }));
+  const after = l.map((m) => ({ ...m, order: o.get(m.id) }));
+  assert.equal(ids(after), 'edbac');
+  assert.equal(ids([...after, film('n', 500)]), 'nedbac');
 });
