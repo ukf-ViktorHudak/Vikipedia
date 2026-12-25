@@ -329,6 +329,16 @@ input[type="checkbox"]:checked::after { transform: rotate(-45deg) scale(1); }
 .poster .art, .poster .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .poster.drawn b { position: relative; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 15px 14px 0; font: 700 23px/1.05 var(--font-head); overflow-wrap: anywhere; }
 .tile-who { position: absolute; right: 9px; bottom: 9px; display: flex; }
+/* Presúvanie filmov ťahaním (src/drag.js) */
+.total-line { display: flex; flex-direction: column; gap: 2px; }
+.posters.sortable { position: relative; }
+.sortable .tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.sortable .tile img { pointer-events: none; }
+.sorting .tile { cursor: grabbing; transition: transform .22s cubic-bezier(.2, .8, .3, 1); }
+.sorting .tile.lifted { position: relative; z-index: 5; transition: none; }
+.sorting .tile.lifted .poster-box { transform: none; }
+.sorting .tile.lifted .poster { box-shadow: 0 16px 34px rgb(10 16 48 / .38); }
+.sorting .tile.landing { transition: transform .18s ease-out; }
 .mini-poster { flex: none; width: 46px; }
 .mini-poster.big { width: 96px; }
 .mini-poster .poster { border-radius: 9px; }

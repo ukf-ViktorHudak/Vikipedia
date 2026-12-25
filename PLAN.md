@@ -29,7 +29,7 @@ Audit a klikací náhľad schválené 24. 12. 2026 (vybraná paleta modrá + ora
 - [x] To-do: jeden rad prepínačov, okrúhle odškrtávanie, „Späť“ po odškrtnutí
 - [x] Nákup: jeden súvislý zoznam, podržaním sa vec upraví / zmaže, kategória sa zapamätá, „Späť“ po vyprázdnení košíka
 - [x] Opravené nečitateľné štítky pri zmeškaných úlohách a povinnostiach
-- [ ] Skúška na iPhone po nasadení (hlavne farba pruhu s hodinami hore)
+- [x] Skúška na iPhone (24. 12. 2026)
 
 ### Druhá časť – HOTOVÁ (tiež PR #17)
 - [x] Filmy: mriežka plagátov (bez plagátu appka nakreslí vlastný), tvár ukazuje, kto to chce vidieť
@@ -42,12 +42,12 @@ Audit a klikací náhľad schválené 24. 12. 2026 (vybraná paleta modrá + ora
 - [x] Emoji nahradené ikonkami, texty bez „(a)“. V databáze emoji ostávajú (nálady), menia sa len pri zobrazení
 - [ ] Skúška na iPhone po nasadení; novú ikonu iPhone ukáže až po odstránení appky z plochy a novom pridaní
 
-### Rozloženie pre PC a opravy na mobile – NAPROGRAMOVANÉ (PR #18, po zlúčení sa nasadí)
+### Rozloženie pre PC a opravy na mobile – HOTOVÉ (PR #18, zlúčené a nasadené 24. 12. 2026)
 - [x] PC (okno od 1000 px): bočné menu so všetkými sekciami a tlačidlom Pridať namiesto spodnej lišty, obsah v 2 stĺpcoch, na veľkom monitore v 3
 - [x] PC: formuláre sa otvárajú v strede obrazovky
 - [x] Mobil: pozadie stránky má farbu hlavičky, aby pri hodinách nebol biely pruh
 - [x] Mobil: celé názvy v spodnej lište (napr. Spomienky)
-- [ ] Skúška farby pruhu pri hodinách na iPhone po nasadení
+- [x] Skúška farby pruhu pri hodinách na iPhone (24. 12. 2026)
 
 ## Fáza 2 – HOTOVÁ (PR #3, zlúčená a nasadená 14. 12. 2026)
 ### Rande 💘
@@ -156,6 +156,13 @@ Plán schválený 14. 12. 2026.
 - [x] Minimálny počet hlasov (filmy 300, seriály 150, dokumenty 100), aby nevyskakovali neznáme tituly
 - [x] „+ Do zoznamu“ otvorí bežný formulár (kto chce vidieť, predvolene obaja)
 - [ ] Ostrá skúška s TMDB po nasadení (Viktor)
+
+## Filmy: vlastné poradie ťahaním a súčet minút – NAPROGRAMOVANÉ (po zlúčení sa nasadí)
+- [x] V záložke „Chceme“: na iPhone film podržať a potiahnuť, na PC chytiť myšou a potiahnuť; pri kraji sa stránka sama roluje
+- [x] Poradie je spoločné a hneď sa zmení aj u druhého (pole `order` pri filme, pravidlá Firestore netreba meniť)
+- [x] Novo pridaný film ide navrch ako doteraz
+- [x] Súčet minút všetkých filmov v „Chceme“ aj „Videli sme“ (seriály sa nerátajú, appka nepozná počet dielov)
+- [ ] Skúška na iPhone po nasadení
 
 ## Easter egg: ako dlho sme spolu 💙 – HOTOVÉ (PR #7)
 Návrh schválený 14. 12. 2026.

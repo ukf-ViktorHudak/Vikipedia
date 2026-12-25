@@ -210,3 +210,52 @@ export function folderChips(folders, trips, today = new Date()) {
     .map((t) => ['t:' + t.id, t.title]);
   return [...own, ...tr];
 }
+
+// ---------- Filmy: vlastné poradie ----------
+
+/**
+ * Miesto filmu v zozname „Chceme“ (menšie číslo = vyššie).
+ * Kým filmom nikto nehýbal, platí čas pridania: najnovší je hore.
+ */
+export const movieOrder = (m) => m.order ?? -((m.createdAt?.seconds || 0) + (m.createdAt?.nanoseconds || 0) / 1e9);
+
+export const sortMovies = (movies) => [...movies].sort((a, b) => movieOrder(a) - movieOrder(b) || (a.id < b.id ? -1 : 1));
+
+/**
+ * Presunie film v zoradenom zozname z miesta `from` na miesto `to`.
+ * Vráti [[id, order], …], ktoré treba uložiť: zvyčajne iba presunutý film (dostane číslo medzi susedmi).
+ * Keď sa medzi susedov už žiadne číslo nezmestí, prečísluje celý zoznam.
+ */
+export function moveMovie(sorted, from, to) {
+  const list = [...sorted];
+  const [m] = list.splice(from, 1);
+  list.splice(to, 0, m);
+  const before = list[to - 1] && movieOrder(list[to - 1]);
+  const after = list[to + 1] && movieOrder(list[to + 1]);
+  if (before == null && after == null) return [];
+  const order = before == null ? after - 1 : after == null ? before + 1 : (before + after) / 2;
+  if ((before == null || order > before) && (after == null || order < after)) return [[m.id, order]];
+  const first = Math.min(...list.map(movieOrder));
+  return list.map((x, i) => [x.id, first + i]);
+}
+
+/**
+ * Spoločná dĺžka filmov. Seriály sa nerátajú: poznáme len dĺžku jedného dielu, nie počet dielov.
+ * unknown = filmy, pri ktorých dĺžka chýba.
+ */
+export function totalRuntime(movies) {
+  const isSeries = (m) => m.type === 'serial' || m.media === 'tv';
+  const films = movies.filter((m) => !isSeries(m));
+  return {
+    minutes: films.reduce((sum, m) => sum + (m.runtime || 0), 0),
+    unknown: films.filter((m) => !m.runtime).length,
+    series: movies.length - films.length,
+  };
+}
+
+/** 3905 → „3 905 min (65 h 5 min)“ */
+export function minutesText(n) {
+  const min = `${n.toLocaleString('sk-SK')} min`;
+  const rest = n % 60;
+  return n < 60 ? min : `${min} (${Math.floor(n / 60)} h${rest ? ` ${rest} min` : ''})`;
+}

@@ -66,6 +66,12 @@ export function add(col, data) {
 }
 
 export const update = (col, id, data) => updateDoc(doc(db, col, id), data);
+/** Uloží zmeny viacerých položiek naraz: [[id, zmeny], …]. */
+export async function updateMany(col, changes) {
+  const b = writeBatch(db);
+  changes.forEach(([id, data]) => b.update(doc(db, col, id), data));
+  await b.commit();
+}
 export const remove = (col, id) => deleteDoc(doc(db, col, id));
 
 export async function removeMany(col, ids) {
