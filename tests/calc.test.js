@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addDays, choreDone, choreWho, money, parseMoney, owedFor, balance, monthlyTotals,
-  tripState, countdown, nextTrip, onThisDay, yearsAgo, fitSize, todoFolder, folderChips,
+  tripState, countdown, nextTrip, onThisDay, yearsAgo, fitSize, todoFolder, folderChips, sortMovies, moveMovie, totalRuntime, minutesText,
 } from '../src/calc.js';
 
 const D = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 15); };
@@ -110,4 +110,43 @@ test('to-do: priečinky = vlastné + výlety, ktoré ešte len budú', () => {
   // počas výletu priečinok ostáva, po ňom zmizne
   assert.equal(folderChips([], trips, D('2026-12-25')).length, 2);
   assert.equal(folderChips([], trips, D('2026-12-31')).length, 1);
+});
+
+const film = (id, seconds, order) => ({ id, createdAt: { seconds, nanoseconds: 0 }, ...(order == null ? {} : { order }) });
+const ids = (l) => sortMovies(l).map((m) => m.id).join('');
+const move = (l, from, to) => {
+  const changes = new Map(moveMovie(sortMovies(l), from, to));
+  return { n: changes.size, list: l.map((m) => (changes.has(m.id) ? { ...m, order: changes.get(m.id) } : m)) };
+};
+
+test('filmy: bez presúvania je najnovší hore', () => {
+  assert.equal(ids([film('a', 100), film('b', 300), film('c', 200)]), 'bca');
+});
+
+test('filmy: presun zmení iba jeden film a nový film ide stále hore', () => {
+  const l = [film('a', 400), film('b', 300), film('c', 200), film('d', 100)];
+  for (const [from, to, want] of [[0, 2, 'bcad'], [3, 0, 'dabc'], [0, 3, 'bcda'], [2, 1, 'acbd']]) {
+    const r = move(l, from, to);
+    assert.equal(ids(r.list), want);
+    assert.equal(r.n, 1);
+  }
+  assert.equal(ids([...move(l, 3, 0).list, film('n', 500)]), 'ndabc');
+});
+
+test('filmy: poradie sedí aj po stovkách presunov na to isté miesto', () => {
+  let l = [film('a', 100), film('b', 100), film('c', 100)];
+  for (let i = 0; i < 300; i++) {
+    const s = ids(l);
+    l = move(l, 2, 1).list;
+    assert.equal(ids(l), s[0] + s[2] + s[1]);
+  }
+});
+
+test('filmy: súčet minút bez seriálov a filmov bez dĺžky', () => {
+  const l = [{ type: 'film', runtime: 127 }, { type: 'dokument', media: 'movie', runtime: 60 }, { type: 'film', runtime: null },
+    { type: 'serial', runtime: 45 }, { type: 'dokument', media: 'tv', runtime: 50 }];
+  assert.deepEqual(totalRuntime(l), { minutes: 187, unknown: 1, series: 2 });
+  assert.equal(minutesText(187), '187 min (3 h 7 min)');
+  assert.equal(minutesText(120), '120 min (2 h)');
+  assert.equal(minutesText(45), '45 min');
 });

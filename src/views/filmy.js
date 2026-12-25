@@ -1,6 +1,8 @@
 // Filmy – čo chceme vidieť, čo sme videli, kto je na rade a randomizer.
-import { h, header, sheet, segmented, confirmButton, privateToggle, lockMark, empty, toast, isoDate, stars } from '../ui.js';
-import { watch, add, update, remove } from '../data.js';
+import { h, fill, header, sheet, segmented, confirmButton, privateToggle, lockMark, empty, toast, isoDate, stars } from '../ui.js';
+import { watch, add, update, updateMany, remove } from '../data.js';
+import { sortMovies, moveMovie, totalRuntime, minutesText } from '../calc.js';
+import { sortable } from '../drag.js';
 import { search, details, poster, discover } from '../tmdb.js';
 import { GENRES, RATINGS, YEARS, keyOf } from '../discover.js';
 import { face, facePicker } from '../faces.js';
@@ -61,7 +63,32 @@ export function render(el, ctx) {
   const filters = { type: 'any', genre: 'any', len: 'any', mood: 'any', turnOnly: false, mode: 'ours' };
   const disc = { type: 'film', genre: 'any', rating: '7', len: 'any', year: 'any', netflix: false, last: null, shown: new Set() };
 
+  // Mriežka „Chceme“ ostáva tá istá, aby plagáty pri zmene poradia neblikali.
+  const grid = h('div', { class: 'posters sortable' });
+  const tiles = new Map();
+  let want = [];
+  let redraw = false;
+  const sorter = sortable(grid, {
+    onDrop: (from, to) => {
+      const changes = moveMovie(want, from, to);
+      movies = movies.map((m) => { const c = changes.find(([id]) => id === m.id); return c ? { ...m, order: c[1] } : m; });
+      redraw = true;
+      updateMany('movies', changes.map(([id, order]) => [id, { order }]))
+        .catch((e) => { console.error('[movies]', e); toast('Poradie sa nepodarilo uložiť'); });
+    },
+    onEnd: () => { if (redraw) { redraw = false; draw(); } },
+  });
+  const wantTile = (m) => {
+    const sig = JSON.stringify([m.title, m.poster, m.type, m.year, m.runtime, m.wants, m.private, ctx.people.length]);
+    if (tiles.get(m.id)?.sig !== sig) {
+      tiles.set(m.id, { sig, el: tile(ctx, m, () => detailSheet(ctx, movies.find((x) => x.id === m.id) || m, movies)) });
+    }
+    return tiles.get(m.id).el;
+  };
+
   const draw = () => {
+    // Zmena od partnera počas ťahania počká, kým film pustím.
+    if (sorter.busy()) { redraw = true; return; }
     const turn = whoseTurn(movies, [ctx.me, ctx.partner].filter(Boolean));
     const s = streak(movies);
     turnBox.replaceChildren(h('div', { class: 'head-who' }, face(turn || 'both', 62),
@@ -70,11 +97,14 @@ export function render(el, ctx) {
         s.n >= 2 && h('div', {}, `${ctx.name(s.by)} ${s.n}× po sebe, je čas na zmenu`))));
 
     if (tab === 'want') {
-      const want = movies.filter((m) => m.status !== 'watched').sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-      body.replaceChildren(want.length ? h('div', { class: 'posters' }, ...want.map((m) => tile(ctx, m, () => detailSheet(ctx, m, movies)))) : loaded ? empty('Zoznam je prázdny. Pridaj, čo chcete vidieť.') : '');
+      want = sortMovies(movies.filter((m) => m.status !== 'watched'));
+      grid.replaceChildren(...want.map(wantTile));
+      fill(body, want.length > 0 && totalLine('Spolu', want,
+        want.length > 1 && 'Poradie zmeníš tak, že film podržíš a potiahneš.'),
+      want.length ? grid : loaded ? empty('Zoznam je prázdny. Pridaj, čo chcete vidieť.') : '');
     } else if (tab === 'watched') {
       const w = movies.filter((m) => m.status === 'watched').sort((a, b) => (b.watchedAt || '').localeCompare(a.watchedAt || ''));
-      body.replaceChildren(w.length ? h('div', {}, ...w.map((m) => seenRow(ctx, m, movies))) : empty('Zatiaľ ste nič nepozreli.'));
+      fill(body, w.length > 0 && totalLine('Zabralo nám to', w), w.length ? h('div', {}, ...w.map((m) => seenRow(ctx, m, movies))) : empty('Zatiaľ ste nič nepozreli.'));
     } else {
       body.replaceChildren(
         segmented('rmode', [['ours', 'Z nášho zoznamu'], ['new', 'Objav nový']], filters.mode, (v) => { filters.mode = v; draw(); }),
@@ -82,7 +112,8 @@ export function render(el, ctx) {
     }
   };
 
-  return watch('movies', (v) => { movies = v; loaded = true; draw(); });
+  const unwatch = watch('movies', (v) => { movies = v; loaded = true; draw(); });
+  return () => { unwatch(); sorter.destroy(); };
 }
 
 // Film bez plagátu dostane nakreslený: pozadie, [farba, tvary]. Obsah je pevný, preto innerHTML.
@@ -118,6 +149,17 @@ function tile(ctx, m, onclick) {
     h('span', { class: 'poster-box' }, posterEl(m), h('span', { class: 'tile-who' }, face(m.wants || 'both', 36))),
     h('span', { class: 'todo-title' }, m.title),
     h('span', { class: 'small muted' }, metaText(m), lockMark(m)));
+}
+
+/** Koľko minút majú filmy dokopy; seriály a filmy bez dĺžky sa len spomenú. */
+function totalLine(label, movies, hint) {
+  const { minutes, unknown, series } = totalRuntime(movies);
+  const missing = [series && 'seriálov', unknown && `filmov bez dĺžky (${unknown})`].filter(Boolean).join(' a ');
+  if (!minutes && !hint) return null;
+  return h('div', { class: 'total-line' },
+    minutes > 0 && h('p', {}, `${label} `, h('strong', {}, minutesText(minutes))),
+    minutes > 0 && missing && h('p', { class: 'muted small' }, `Bez ${missing}`),
+    hint && h('p', { class: 'muted small' }, hint));
 }
 
 /** Pozretý film: malý plagát, spoločné hodnotenie a kto ho vybral. */
