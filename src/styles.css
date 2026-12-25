@@ -331,6 +331,7 @@ input[type="checkbox"]:checked::after { transform: rotate(-45deg) scale(1); }
 .tile-who { position: absolute; right: 9px; bottom: 9px; display: flex; }
 /* Presúvanie filmov ťahaním (src/drag.js) */
 .total-line { display: flex; flex-direction: column; gap: 2px; }
+.sort-btn { align-self: flex-start; }
 .posters.sortable { position: relative; }
 .sortable .tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .sortable .tile img { pointer-events: none; }

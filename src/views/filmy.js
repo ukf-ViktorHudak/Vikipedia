@@ -1,9 +1,9 @@
 // Filmy – čo chceme vidieť, čo sme videli, kto je na rade a randomizer.
 import { h, fill, header, sheet, segmented, confirmButton, privateToggle, lockMark, empty, toast, isoDate, stars } from '../ui.js';
 import { watch, add, update, updateMany, remove } from '../data.js';
-import { sortMovies, moveMovie, totalRuntime, minutesText } from '../calc.js';
+import { sortMovies, moveMovie, totalRuntime, minutesText, movieOrder, releaseOrder } from '../calc.js';
 import { sortable } from '../drag.js';
-import { search, details, poster, discover } from '../tmdb.js';
+import { search, details, poster, discover, releaseDate } from '../tmdb.js';
 import { GENRES, RATINGS, YEARS, keyOf } from '../discover.js';
 import { face, facePicker } from '../faces.js';
 import { icon } from '../icons.js';
@@ -78,6 +78,22 @@ export function render(el, ctx) {
     },
     onEnd: () => { if (redraw) { redraw = false; draw(); } },
   });
+  /** Zoradí celý zoznam podľa vydania. Chýbajúce dátumy si vypýta z TMDB a uloží, nabudúce ich už netreba. */
+  const sortByRelease = async (btn) => {
+    btn.disabled = true;
+    btn.textContent = 'Zoraďujem…';
+    const dates = {};
+    let failed = 0;
+    await Promise.all(want.filter((m) => !m.released && m.tmdbId && m.media).map(async (m) => {
+      try { const d = await releaseDate(m.media, m.tmdbId); if (d) dates[m.id] = d; } catch { failed++; }
+    }));
+    const before = want.map((m) => [m.id, { order: movieOrder(m) }]);
+    const save = (changes) => updateMany('movies', changes)
+      .catch((e) => { console.error('[movies]', e); toast('Poradie sa nepodarilo uložiť'); });
+    save(releaseOrder(want, dates).map(([id, order]) => [id, { order, ...(dates[id] ? { released: dates[id] } : {}) }]));
+    toast(failed ? 'Zoradené, niektoré filmy len podľa roku' : 'Zoradené od najstaršieho', () => save(before));
+    draw();
+  };
   const wantTile = (m) => {
     const sig = JSON.stringify([m.title, m.poster, m.type, m.year, m.runtime, m.wants, m.private, ctx.people.length]);
     if (tiles.get(m.id)?.sig !== sig) {
@@ -101,6 +117,7 @@ export function render(el, ctx) {
       grid.replaceChildren(...want.map(wantTile));
       fill(body, want.length > 0 && totalLine('Spolu', want,
         want.length > 1 && 'Poradie zmeníš tak, že film podržíš a potiahneš.'),
+      want.length > 1 && h('button', { type: 'button', class: 'btn small sort-btn', onclick: (e) => sortByRelease(e.currentTarget) }, 'Zoradiť podľa vydania'),
       want.length ? grid : loaded ? empty('Zoznam je prázdny. Pridaj, čo chcete vidieť.') : '');
     } else if (tab === 'watched') {
       const w = movies.filter((m) => m.status === 'watched').sort((a, b) => (b.watchedAt || '').localeCompare(a.watchedAt || ''));
@@ -236,6 +253,7 @@ async function formSheet(ctx, base, manual = false) {
         title: title.value.trim(),
         type,
         year: base.year || null,
+        released: base.released || null,
         poster: base.poster || null,
         tmdbId: base.tmdbId || null,
         media: base.media || null,

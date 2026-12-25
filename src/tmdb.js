@@ -24,6 +24,7 @@ export async function search(query) {
       title: r.title || r.name,
       originalTitle: r.original_title || r.original_name,
       year: (r.release_date || r.first_air_date || '').slice(0, 4),
+      released: r.release_date || r.first_air_date || null,
       poster: r.poster_path || null,
       type: r.genre_ids?.includes(DOCUMENTARY) ? 'dokument' : r.media_type === 'tv' ? 'serial' : 'film',
     }));
@@ -40,6 +41,12 @@ export async function details(media, id) {
     overview: d.overview || '',
     type: d.genres?.some((g) => g.id === DOCUMENTARY) ? 'dokument' : media === 'tv' ? 'serial' : 'film',
   };
+}
+
+/** Presný dátum vydania 'YYYY-MM-DD' (pri seriáli prvý diel), alebo null. */
+export async function releaseDate(media, id) {
+  const d = await get(`/${media}/${id}`);
+  return d.release_date || d.first_air_date || null;
 }
 
 /** Náhodný tip z celej TMDB podľa filtrov (režim „Objav nový“). */
@@ -60,6 +67,7 @@ export async function discover(f, exclude) {
       title: r.title || r.name,
       originalTitle: r.original_title || r.original_name,
       year: (r.release_date || r.first_air_date || '').slice(0, 4),
+      released: r.release_date || r.first_air_date || null,
       poster: r.poster_path || null,
       vote: r.vote_average ? Math.round(r.vote_average * 10) / 10 : null,
       votes: r.vote_count || 0,

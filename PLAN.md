@@ -161,6 +161,7 @@ Plán schválený 14. 12. 2026.
 - [x] V záložke „Chceme“: na iPhone film podržať a potiahnuť, na PC chytiť myšou a potiahnuť; pri kraji sa stránka sama roluje
 - [x] Poradie je spoločné a hneď sa zmení aj u druhého (pole `order` pri filme, pravidlá Firestore netreba meniť)
 - [x] Novo pridaný film ide navrch ako doteraz
+- [x] Tlačidlo „Zoradiť podľa vydania“: celý zoznam naraz od najstaršieho, presný dátum z TMDB sa uloží do poľa `released`, dá sa vrátiť cez „Späť“
 - [x] Súčet minút všetkých filmov v „Chceme“ aj „Videli sme“ (seriály sa nerátajú, appka nepozná počet dielov)
 - [ ] Skúška na iPhone po nasadení
 
