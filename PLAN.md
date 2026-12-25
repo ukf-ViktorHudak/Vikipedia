@@ -165,6 +165,13 @@ Plán schválený 14. 12. 2026.
 - [x] Súčet minút všetkých filmov v „Chceme“ aj „Videli sme“ (seriály sa nerátajú, appka nepozná počet dielov)
 - [ ] Skúška na iPhone po nasadení
 
+## Filmy: priečinky (Marvel, Harry Potter…) – NAPROGRAMOVANÉ (PR #20, po zlúčení sa nasadí)
+- [x] Prepínače v hlavičke: „Všetko“ (filmy pod nadpismi priečinkov), jednotlivé priečinky, „+ Priečinok“; platí aj vo „Videli sme“
+- [x] Filmy, ktoré už v zozname sú, sa do priečinka priradia naraz označením plagátov; pri novom filme sa priečinok vyberie vo formulári
+- [x] Poradie, zoradenie podľa vydania aj súčet minút fungujú pre každý priečinok zvlášť
+- [x] Zmazanie priečinka nechá filmy v zozname. Názvy sú v `settings/movieFolders`, film má pole `folder`
+- [ ] Skúška na iPhone po nasadení
+
 ## Easter egg: ako dlho sme spolu 💙 – HOTOVÉ (PR #7)
 Návrh schválený 14. 12. 2026.
 - [x] Skryté: v sekcii „Viac“ 5× rýchlo ťuknúť na nadpis „Viac“

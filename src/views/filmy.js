@@ -1,12 +1,13 @@
 // Filmy – čo chceme vidieť, čo sme videli, kto je na rade a randomizer.
 import { h, fill, header, sheet, segmented, confirmButton, privateToggle, lockMark, empty, toast, isoDate, stars } from '../ui.js';
-import { watch, add, update, updateMany, remove } from '../data.js';
-import { sortMovies, moveMovie, totalRuntime, minutesText, movieOrder, releaseOrder } from '../calc.js';
+import { watch, watchSetting, add, update, updateMany, remove } from '../data.js';
+import { sortMovies, moveMovie, totalRuntime, minutesText, movieOrder, releaseOrder, plural } from '../calc.js';
 import { sortable } from '../drag.js';
 import { search, details, poster, discover, releaseDate } from '../tmdb.js';
 import { GENRES, RATINGS, YEARS, keyOf } from '../discover.js';
 import { face, facePicker } from '../faces.js';
 import { icon } from '../icons.js';
+import { folderNames, byFolder, folderChipsRow, folderField, newFolder, editFolder, fillFolder } from '../priecinky.js';
 import { hash } from './odkazy.js';
 
 export const TYPES = [['film', 'Film'], ['serial', 'Seriál'], ['dokument', 'Dokument']];
@@ -52,36 +53,51 @@ export function render(el, ctx) {
   let movies = [];
   let loaded = false;
   let tab = 'want';
+  let saved = [];
+  // Otvorený priečinok ('' = Všetko), pamätá si ho každé zariadenie samo.
+  let folder = localStorage.getItem('movieFolder') || '';
+  const names = () => folderNames(saved, movies);
+  const folderOpts = () => ({ names: names(), preset: folder });
   const turnBox = h('div', { class: 'turn-box' });
+  const chipsBox = h('div');
   const body = h('div', { class: 'stack' });
   el.append(
-    header('filmy', 'Filmy', h('button', { class: 'btn primary', onclick: () => addSheet(ctx) }, '+ Pridať'), turnBox,
-      segmented('tab', [['want', 'Chceme'], ['watched', 'Videli sme'], ['random', 'Vylosovať']], tab, (v) => { tab = v; draw(); })),
+    header('filmy', 'Filmy', h('button', { class: 'btn primary', onclick: () => addSheet(ctx, folderOpts()) }, '+ Pridať'), turnBox,
+      segmented('tab', [['want', 'Chceme'], ['watched', 'Videli sme'], ['random', 'Vylosovať']], tab, (v) => { tab = v; draw(); }), chipsBox),
     body,
     h('p', { class: 'muted small center tmdb-note' }, 'Údaje a plagáty: TMDB'));
 
   const filters = { type: 'any', genre: 'any', len: 'any', mood: 'any', turnOnly: false, mode: 'ours' };
   const disc = { type: 'film', genre: 'any', rating: '7', len: 'any', year: 'any', netflix: false, last: null, shown: new Set() };
 
-  // Mriežka „Chceme“ ostáva tá istá, aby plagáty pri zmene poradia neblikali.
-  const grid = h('div', { class: 'posters sortable' });
+  // Každý priečinok má svoju mriežku. Mriežky aj dlaždice ostávajú tie isté, aby plagáty pri zmene neblikali.
+  const grids = new Map();
   const tiles = new Map();
-  let want = [];
+  let groups = [];
   let redraw = false;
-  const sorter = sortable(grid, {
-    onDrop: (from, to) => {
-      const changes = moveMovie(want, from, to);
-      movies = movies.map((m) => { const c = changes.find(([id]) => id === m.id); return c ? { ...m, order: c[1] } : m; });
-      redraw = true;
-      updateMany('movies', changes.map(([id, order]) => [id, { order }]))
-        .catch((e) => { console.error('[movies]', e); toast('Poradie sa nepodarilo uložiť'); });
-    },
-    onEnd: () => { if (redraw) { redraw = false; draw(); } },
-  });
-  /** Zoradí celý zoznam podľa vydania. Chýbajúce dátumy si vypýta z TMDB a uloží, nabudúce ich už netreba. */
+  const gridOf = (name) => {
+    if (!grids.has(name)) {
+      const grid = h('div', { class: 'posters sortable' });
+      const sorter = sortable(grid, {
+        onDrop: (from, to) => {
+          const changes = moveMovie(groups.find(([n]) => n === name)[1], from, to);
+          movies = movies.map((m) => { const c = changes.find(([id]) => id === m.id); return c ? { ...m, order: c[1] } : m; });
+          redraw = true;
+          updateMany('movies', changes.map(([id, order]) => [id, { order }]))
+            .catch((e) => { console.error('[movies]', e); toast('Poradie sa nepodarilo uložiť'); });
+        },
+        onEnd: () => { if (redraw) { redraw = false; draw(); } },
+      });
+      grids.set(name, { grid, sorter });
+    }
+    return grids.get(name);
+  };
+  /** Zoradí zobrazené filmy podľa vydania, každý priečinok zvlášť. Chýbajúce dátumy si vypýta z TMDB a uloží, nabudúce ich už netreba. */
   const sortByRelease = async (btn) => {
     btn.disabled = true;
     btn.textContent = 'Zoraďujem…';
+    const lists = groups.map(([, l]) => l);
+    const want = lists.flat();
     const dates = {};
     let failed = 0;
     await Promise.all(want.filter((m) => !m.released && m.tmdbId && m.media).map(async (m) => {
@@ -90,21 +106,28 @@ export function render(el, ctx) {
     const before = want.map((m) => [m.id, { order: movieOrder(m) }]);
     const save = (changes) => updateMany('movies', changes)
       .catch((e) => { console.error('[movies]', e); toast('Poradie sa nepodarilo uložiť'); });
-    save(releaseOrder(want, dates).map(([id, order]) => [id, { order, ...(dates[id] ? { released: dates[id] } : {}) }]));
+    save(lists.flatMap((l) => releaseOrder(l, dates)).map(([id, order]) => [id, { order, ...(dates[id] ? { released: dates[id] } : {}) }]));
     toast(failed ? 'Zoradené, niektoré filmy len podľa roku' : 'Zoradené od najstaršieho', () => save(before));
     draw();
   };
   const wantTile = (m) => {
     const sig = JSON.stringify([m.title, m.poster, m.type, m.year, m.runtime, m.wants, m.private, ctx.people.length]);
     if (tiles.get(m.id)?.sig !== sig) {
-      tiles.set(m.id, { sig, el: tile(ctx, m, () => detailSheet(ctx, movies.find((x) => x.id === m.id) || m, movies)) });
+      tiles.set(m.id, { sig, el: tile(ctx, m, () => detailSheet(ctx, movies.find((x) => x.id === m.id) || m, movies, folderOpts())) });
     }
     return tiles.get(m.id).el;
   };
 
+  const openFolder = (n) => {
+    if (n && !names().includes(n)) saved = [...saved, n];
+    folder = n;
+    localStorage.setItem('movieFolder', n);
+    draw();
+  };
+
   const draw = () => {
     // Zmena od partnera počas ťahania počká, kým film pustím.
-    if (sorter.busy()) { redraw = true; return; }
+    if ([...grids.values()].some((g) => g.sorter.busy())) { redraw = true; return; }
     const turn = whoseTurn(movies, [ctx.me, ctx.partner].filter(Boolean));
     const s = streak(movies);
     turnBox.replaceChildren(h('div', { class: 'head-who' }, face(turn || 'both', 62),
@@ -112,25 +135,41 @@ export function render(el, ctx) {
         h('strong', {}, turn ? `Vyberá ${ctx.name(turn)}` : 'Vyberá ktokoľvek'),
         s.n >= 2 && h('div', {}, `${ctx.name(s.by)} ${s.n}× po sebe, je čas na zmenu`))));
 
-    if (tab === 'want') {
-      want = sortMovies(movies.filter((m) => m.status !== 'watched'));
-      grid.replaceChildren(...want.map(wantTile));
-      fill(body, want.length > 0 && totalLine('Spolu', want,
-        want.length > 1 && 'Poradie zmeníš tak, že film podržíš a potiahneš.'),
-      want.length > 1 && h('button', { type: 'button', class: 'btn small sort-btn', onclick: (e) => sortByRelease(e.currentTarget) }, 'Zoradiť podľa vydania'),
-      want.length ? grid : loaded ? empty('Zoznam je prázdny. Pridaj, čo chcete vidieť.') : '');
-    } else if (tab === 'watched') {
-      const w = movies.filter((m) => m.status === 'watched').sort((a, b) => (b.watchedAt || '').localeCompare(a.watchedAt || ''));
-      fill(body, w.length > 0 && totalLine('Zabralo nám to', w), w.length ? h('div', {}, ...w.map((m) => seenRow(ctx, m, movies))) : empty('Zatiaľ ste nič nepozreli.'));
+    if (loaded && folder && !names().includes(folder)) folder = '';
+    const scroll = chipsBox.firstChild?.scrollLeft || 0;
+    fill(chipsBox, tab !== 'random' && folderChipsRow(names(), folder, openFolder, () => newFolder(names(), (n) => { openFolder(n); fillFolder(n, movies, posterEl); })));
+    if (chipsBox.firstChild) chipsBox.firstChild.scrollLeft = scroll;
+
+    if (tab !== 'random') {
+      const watched = tab === 'watched';
+      const inTab = movies.filter((m) => (m.status === 'watched') === watched && (!folder || m.folder === folder));
+      const list = watched ? inTab.sort((a, b) => (b.watchedAt || '').localeCompare(a.watchedAt || '')) : sortMovies(inTab);
+      groups = byFolder(list, folder ? [folder] : names());
+      const heads = !folder && groups.some(([n]) => n);
+      const movable = !watched && groups.some(([, l]) => l.length > 1);
+      fill(body,
+        list.length > 0 && totalLine(watched ? 'Zabralo nám to' : 'Spolu', list, movable && 'Poradie zmeníš tak, že film podržíš a potiahneš.'),
+        (movable || folder) && h('div', { class: 'film-tools' },
+          movable && h('button', { type: 'button', class: 'btn small', onclick: (e) => sortByRelease(e.currentTarget) }, 'Zoradiť podľa vydania'),
+          folder && h('button', { type: 'button', class: 'btn small', onclick: () => fillFolder(folder, movies, posterEl) }, 'Pridať filmy'),
+          folder && h('button', { type: 'button', class: 'btn small', onclick: () => editFolder(folder, names(), movies, openFolder) }, 'Upraviť priečinok')),
+        groups.map(([n, l]) => {
+          let box;
+          if (watched) box = h('div', {}, ...l.map((m) => seenRow(ctx, m, movies, folderOpts())));
+          else { box = gridOf(n).grid; box.replaceChildren(...l.map(wantTile)); }
+          return heads ? h('section', { class: 'film-group' }, groupHead(n, l, n && (() => openFolder(n))), box) : box;
+        }),
+        !list.length && loaded && empty(folder ? 'V tomto priečinku tu zatiaľ nič nie je.' : watched ? 'Zatiaľ ste nič nepozreli.' : 'Zoznam je prázdny. Pridaj, čo chcete vidieť.'));
     } else {
       body.replaceChildren(
         segmented('rmode', [['ours', 'Z nášho zoznamu'], ['new', 'Objav nový']], filters.mode, (v) => { filters.mode = v; draw(); }),
-        filters.mode === 'new' ? discoverer(ctx, movies, disc) : randomizer(ctx, movies, filters, turn));
+        filters.mode === 'new' ? discoverer(ctx, movies, disc, folderOpts) : randomizer(ctx, movies, filters, turn, folderOpts));
     }
   };
 
   const unwatch = watch('movies', (v) => { movies = v; loaded = true; draw(); });
-  return () => { unwatch(); sorter.destroy(); };
+  const unwatchFolders = watchSetting('movieFolders', (v) => { saved = v.names || []; draw(); });
+  return () => { unwatch(); unwatchFolders(); grids.forEach((g) => g.sorter.destroy()); };
 }
 
 // Film bez plagátu dostane nakreslený: pozadie, [farba, tvary]. Obsah je pevný, preto innerHTML.
@@ -168,6 +207,14 @@ function tile(ctx, m, onclick) {
     h('span', { class: 'small muted' }, metaText(m), lockMark(m)));
 }
 
+/** Nadpis priečinka v pohľade „Všetko“; ťuknutím sa otvorí. */
+function groupHead(name, movies, onclick) {
+  const { minutes } = totalRuntime(movies);
+  const info = [`${movies.length} ${plural(movies.length, ['titul', 'tituly', 'titulov'])}`, minutes && minutesText(minutes)].filter(Boolean).join(', ');
+  return h(onclick ? 'button' : 'div', { class: 'film-head', ...(onclick ? { type: 'button', onclick } : {}) },
+    h('h2', { class: 'group-title' }, name || 'Bez priečinka'), h('span', { class: 'small muted' }, info));
+}
+
 /** Koľko minút majú filmy dokopy; seriály a filmy bez dĺžky sa len spomenú. */
 function totalLine(label, movies, hint) {
   const { minutes, unknown, series } = totalRuntime(movies);
@@ -180,12 +227,12 @@ function totalLine(label, movies, hint) {
 }
 
 /** Pozretý film: malý plagát, spoločné hodnotenie a kto ho vybral. */
-function seenRow(ctx, m, all) {
+function seenRow(ctx, m, all, fo) {
   const ratings = Object.values(m.ratings || {}).filter(Boolean);
   const avg = ratings.length ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1).replace('.', ',') : null;
   return h('div', { class: 'todo-row seen-row' },
     h('span', { class: 'mini-poster' }, posterEl(m, 'w92')),
-    h('button', { class: 'todo-main', type: 'button', onclick: () => detailSheet(ctx, m, all) },
+    h('button', { class: 'todo-main', type: 'button', onclick: () => detailSheet(ctx, m, all, fo) },
       h('span', { class: 'todo-title' }, m.title, lockMark(m)),
       h('span', { class: 'todo-meta' },
         avg ? h('span', { class: 'with-ico score-star' }, icon('hviezda', 16), avg) : h('span', {}, 'bez hodnotenia'),
@@ -205,7 +252,7 @@ function moodPicker(selected) {
   return box;
 }
 
-function addSheet(ctx) {
+function addSheet(ctx, fo) {
   const q = h('input', { class: 'input', type: 'search', placeholder: 'Hľadaj film alebo seriál…', autocomplete: 'off' });
   const results = h('div', { class: 'results' });
   let timer;
@@ -218,7 +265,7 @@ function addSheet(ctx) {
       try {
         const r = await search(v);
         if (q.value.trim() !== v) return;
-        results.replaceChildren(...(r.length ? r.map((x) => h('button', { type: 'button', class: 'result', onclick: () => { close(); formSheet(ctx, x); } },
+        results.replaceChildren(...(r.length ? r.map((x) => h('button', { type: 'button', class: 'result', onclick: () => { close(); formSheet(ctx, x, false, fo); } },
           x.poster ? h('img', { src: poster(x.poster, 'w92'), alt: '' }) : h('span', { class: 'ph' }, icon('filmy', 22)),
           h('span', {}, h('strong', {}, x.title), h('br'), h('span', { class: 'small muted' }, [typeLabel(x.type), x.year].filter(Boolean).join(', '))))) : [h('p', { class: 'muted small' }, 'Nič som nenašiel.')]));
       } catch (e) {
@@ -227,11 +274,12 @@ function addSheet(ctx) {
     }, 400);
   });
   const close = sheet('Pridať film', h('div', { class: 'stack' }, q, results,
-    h('button', { type: 'button', class: 'link-btn', onclick: () => { close(); formSheet(ctx, { title: q.value.trim(), type: 'film' }, true); } }, 'Pridať ručne')));
+    h('button', { type: 'button', class: 'link-btn', onclick: () => { close(); formSheet(ctx, { title: q.value.trim(), type: 'film' }, true, fo); } }, 'Pridať ručne')));
   setTimeout(() => q.focus(), 300);
 }
 
-async function formSheet(ctx, base, manual = false) {
+async function formSheet(ctx, base, manual, fo) {
+  const folder = folderField(fo.names, fo.preset);
   let info = { type: base.type };
   let type = base.type;
   let wants = 'both';
@@ -261,6 +309,7 @@ async function formSheet(ctx, base, manual = false) {
         genres: genres.value ? genres.value.split(',').map((g) => g.trim()).filter(Boolean) : info.genres || [],
         wants,
         moods: [...moods],
+        folder: folder.value(),
         status: 'want',
         ratings: {},
         private: priv,
@@ -275,6 +324,7 @@ async function formSheet(ctx, base, manual = false) {
   h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Typ'), typeSeg),
   h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto to chce vidieť'), facePicker(ctx.whoOptions(), wants, (v) => { wants = v; })),
   h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Nálada'), moodPicker(moods)),
+  folder.el,
   manual ? h('div', { class: 'row' }, runtime, genres) : null,
   privateToggle(priv, (v) => { priv = v; }),
   h('button', { class: 'btn primary big' }, 'Pridať do zoznamu')));
@@ -290,7 +340,8 @@ async function formSheet(ctx, base, manual = false) {
   }
 }
 
-function detailSheet(ctx, m, all) {
+function detailSheet(ctx, m, all, fo) {
+  const folder = folderField(fo.names, m.folder);
   const watched = m.status === 'watched';
   let wants = m.wants || 'both';
   const moods = new Set(m.moods || []);
@@ -307,10 +358,11 @@ function detailSheet(ctx, m, all) {
       h('button', { class: 'btn', onclick: () => { close(); update('movies', m.id, { status: 'want', pickedBy: null, watchedAt: null }); } }, 'Vrátiť do „Chceme“'))
       : h('form', {
         class: 'stack',
-        onsubmit: async (e) => { e.preventDefault(); close(); await update('movies', m.id, { wants, moods: [...moods], ...(canPrivate ? { private: priv } : {}) }); toast('Uložené'); },
+        onsubmit: async (e) => { e.preventDefault(); close(); await update('movies', m.id, { wants, moods: [...moods], folder: folder.value(), ...(canPrivate ? { private: priv } : {}) }); toast('Uložené'); },
       },
       h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto to chce vidieť'), facePicker(ctx.whoOptions(), wants, (v) => { wants = v; })),
       h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Nálada'), moodPicker(moods)),
+      folder.el,
       canPrivate && privateToggle(priv, (v) => { priv = v; }),
       h('button', { class: 'btn' }, 'Uložiť zmeny'),
       h('button', { type: 'button', class: 'btn primary big', onclick: () => { close(); watchedSheet(ctx, m, all); } }, 'Pozreli sme')),
@@ -337,7 +389,7 @@ function watchedSheet(ctx, m, all) {
   h('button', { class: 'btn primary big' }, 'Uložiť')));
 }
 
-function randomizer(ctx, movies, f, turn) {
+function randomizer(ctx, movies, f, turn, folderOpts) {
   const want = movies.filter((m) => m.status !== 'watched');
   const genres = [...new Set(want.flatMap((m) => m.genres || []))].sort((a, b) => a.localeCompare(b, 'sk'));
   const result = h('div');
@@ -355,7 +407,7 @@ function randomizer(ctx, movies, f, turn) {
     const m = pool[Math.floor(Math.random() * pool.length)];
     result.replaceChildren(h('div', { class: 'stack pop' },
       h('p', { class: 'small muted center' }, `Vybrané z ${pool.length}`),
-      h('div', { class: 'picked' }, tile(ctx, m, () => detailSheet(ctx, m, movies))),
+      h('div', { class: 'picked' }, tile(ctx, m, () => detailSheet(ctx, m, movies, folderOpts()))),
       h('div', { class: 'row' },
         h('button', { class: 'btn grow', onclick: pick }, 'Iný'),
         h('button', { class: 'btn primary grow', onclick: () => watchedSheet(ctx, m, movies) }, 'Pozreli sme'))));
@@ -377,7 +429,7 @@ function randomizer(ctx, movies, f, turn) {
 }
 
 // Režim „Objav nový“: náhodný tip z celej TMDB, ktorý ešte nemáte v zozname.
-function discoverer(ctx, movies, d) {
+function discoverer(ctx, movies, d, folderOpts) {
   const result = h('div');
   const sel = (key, opts) => h('select', { class: 'input select', onchange: (e) => { d[key] = e.target.value; } },
     ...opts.map(([v, l]) => h('option', { value: v, selected: d[key] === v }, l)));
@@ -400,7 +452,7 @@ function discoverer(ctx, movies, d) {
         h('button', { class: 'btn grow', onclick: pick }, 'Iný'),
         inList
           ? h('button', { class: 'btn primary grow', disabled: true }, 'Je v zozname')
-          : h('button', { class: 'btn primary grow', onclick: () => formSheet(ctx, x) }, '+ Do zoznamu'))));
+          : h('button', { class: 'btn primary grow', onclick: () => formSheet(ctx, x, false, folderOpts()) }, '+ Do zoznamu'))));
   };
 
   const pick = async () => {
