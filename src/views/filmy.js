@@ -1,5 +1,5 @@
 // Filmy – čo chceme vidieť, čo sme videli, kto je na rade a randomizer.
-import { h, fill, header, sheet, segmented, confirmButton, privateToggle, lockMark, empty, toast, isoDate, stars } from '../ui.js';
+import { h, fill, header, sheet, segmented, confirmButton, privateToggle, lockMark, empty, toast, isoDate, halfStars } from '../ui.js';
 import { watch, watchSetting, add, update, updateMany, remove } from '../data.js';
 import { sortMovies, moveMovie, totalRuntime, minutesText, movieOrder, releaseOrder, plural } from '../calc.js';
 import { sortable } from '../drag.js';
@@ -354,7 +354,7 @@ function detailSheet(ctx, m, all, fo) {
         watched && m.watchedAt && h('span', { class: 'muted' }, dayText(m.watchedAt)))),
     watched ? h('div', { class: 'stack' },
       ...[ctx.me, ctx.partner].filter(Boolean).map((p) => h('div', { class: 'field' }, h('span', { class: 'small muted' }, `Hodnotenie: ${p.name}`),
-        stars(m.ratings?.[p.id] || 0, (n) => update('movies', m.id, { [`ratings.${p.id}`]: n })))),
+        halfStars(m.ratings?.[p.id] || 0, (n) => update('movies', m.id, { [`ratings.${p.id}`]: n }), `Hodnotenie: ${p.name}`))),
       h('button', { class: 'btn', onclick: () => { close(); update('movies', m.id, { status: 'want', pickedBy: null, watchedAt: null }); } }, 'Vrátiť do „Chceme“'))
       : h('form', {
         class: 'stack',
@@ -385,7 +385,7 @@ function watchedSheet(ctx, m, all) {
   },
   h('strong', {}, m.title),
   h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto vyberal'), facePicker(people.map((p) => [p.id, p.name]), pickedBy, (v) => { pickedBy = v; })),
-  ...people.map((p) => h('div', { class: 'field' }, h('span', { class: 'small muted' }, `Hodnotenie: ${p.name}`), stars(0, (n) => { ratings[p.id] = n; }))),
+  ...people.map((p) => h('div', { class: 'field' }, h('span', { class: 'small muted' }, `Hodnotenie: ${p.name}`), halfStars(0, (n) => { ratings[p.id] = n; }, `Hodnotenie: ${p.name}`))),
   h('button', { class: 'btn primary big' }, 'Uložiť')));
 }
 
