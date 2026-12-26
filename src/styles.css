@@ -371,6 +371,13 @@ button.film-head { min-height: 44px; align-items: center; cursor: pointer; }
 .star { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--ring); cursor: pointer; padding: 0; }
 .star.on { color: var(--warn); }
 .star.on .solid { fill: currentColor; }
+.star-row { display: flex; align-items: center; gap: 10px; }
+.star-value { font-weight: 700; min-width: 2ch; }
+.stars.half { touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; border-radius: 12px; }
+.stars.half .star { position: relative; }
+.star-fill { position: absolute; inset: 0; display: none; place-items: center; color: var(--warn); clip-path: inset(0 50% 0 0); }
+.star.part .star-fill { display: grid; }
+.star-fill .solid { fill: currentColor; }
 .pop { animation: pop .3s cubic-bezier(.2,.9,.3,1.4); }
 @keyframes pop { from { transform: scale(.85); opacity: 0; } }
 .tmdb-note { margin-top: 10px; }

@@ -161,15 +161,21 @@ Plán schválený 14. 12. 2026.
 - [x] V záložke „Chceme“: na iPhone film podržať a potiahnuť, na PC chytiť myšou a potiahnuť; pri kraji sa stránka sama roluje
 - [x] Poradie je spoločné a hneď sa zmení aj u druhého (pole `order` pri filme, pravidlá Firestore netreba meniť)
 - [x] Novo pridaný film ide navrch ako doteraz
-- [x] Tlačidlo „Zoradiť podľa vydania“: celý zoznam naraz od najstaršieho, presný dátum z TMDB sa uloží do poľa `released`, dá sa vrátiť cez „Späť“ (PR #20, po zlúčení sa nasadí)
+- [x] Tlačidlo „Zoradiť podľa vydania“: celý zoznam naraz od najstaršieho, presný dátum z TMDB sa uloží do poľa `released`, dá sa vrátiť cez „Späť“ (PR #20)
 - [x] Súčet minút všetkých filmov v „Chceme“ aj „Videli sme“ (seriály sa nerátajú, appka nepozná počet dielov)
-- [ ] Skúška na iPhone po nasadení
+- [x] Skúška na iPhone po nasadení
 
-## Filmy: priečinky (Marvel, Harry Potter…) – NAPROGRAMOVANÉ (PR #20, po zlúčení sa nasadí)
+## Filmy: priečinky (Marvel, Harry Potter…) – HOTOVÉ (PR #20, nasadené 25. 12. 2026)
 - [x] Prepínače v hlavičke: „Všetko“ (filmy pod nadpismi priečinkov), jednotlivé priečinky, „+ Priečinok“; platí aj vo „Videli sme“
 - [x] Filmy, ktoré už v zozname sú, sa do priečinka priradia naraz označením plagátov; pri novom filme sa priečinok vyberie vo formulári
 - [x] Poradie, zoradenie podľa vydania aj súčet minút fungujú pre každý priečinok zvlášť
 - [x] Zmazanie priečinka nechá filmy v zozname. Názvy sú v `settings/movieFolders`, film má pole `folder`
+- [x] Skúška na iPhone po nasadení
+
+## Filmy: polovičné hviezdičky – NAPROGRAMOVANÉ (po zlúčení sa nasadí)
+- [x] Hodnotenie po pol bode (0,5 až 5): ľavá polovica hviezdičky = pol, pravá = celá; dá sa aj potiahnuť prstom
+- [x] Vedľa hviezdičiek sa ukazuje číslo (napr. 3,5); platí v okne „Pozreli sme“ aj pri úprave vo „Videli sme“
+- [x] Staré hodnotenia ostávajú, pravidlá Firestore netreba meniť; srdiečka pri rande ostali celé
 - [ ] Skúška na iPhone po nasadení
 
 ## Easter egg: ako dlho sme spolu 💙 – HOTOVÉ (PR #7)

@@ -123,6 +123,54 @@ export function stars(value, onSet, symbol = 'hviezda') {
   return box;
 }
 
+/**
+ * Hviezdičky 0,5–5 po polovičkách. Ľavá polovica hviezdičky = pol, pravá = celá.
+ * Dá sa ťuknúť aj potiahnuť prstom; onSet sa zavolá až po pustení. Na PC sa hodnota ukáže už pri prejdení myšou.
+ */
+export function halfStars(value, onSet, label = 'Hodnotenie') {
+  const cells = [1, 2, 3, 4, 5].map(() => h('span', { class: 'star' }, icon('hviezda', 28), h('span', { class: 'star-fill' }, icon('hviezda', 28))));
+  const row = h('div', {
+    class: 'stars half', role: 'slider', tabindex: '0', 'aria-label': label, 'aria-valuemin': '0', 'aria-valuemax': '5',
+  }, ...cells);
+  const out = h('span', { class: 'star-value', 'aria-hidden': 'true' });
+  let pressed = false;
+  const draw = (v) => {
+    cells.forEach((c, i) => {
+      c.classList.toggle('on', v >= i + 1);
+      c.classList.toggle('part', v === i + 0.5);
+    });
+    const text = String(v).replace('.', ',');
+    out.textContent = v ? text : '';
+    row.setAttribute('aria-valuenow', String(v));
+    row.setAttribute('aria-valuetext', v ? `${text} z 5` : 'bez hodnotenia');
+  };
+  const at = (e) => {
+    const r = row.getBoundingClientRect();
+    return Math.min(5, Math.max(0.5, Math.ceil(((e.clientX - r.left) / r.width) * 10) / 2));
+  };
+  const set = (v) => { value = v; draw(v); onSet(v); };
+  const cancel = () => { pressed = false; draw(value); };
+  row.addEventListener('pointerdown', (e) => {
+    if (e.button || !e.isPrimary) return;
+    pressed = true;
+    row.setPointerCapture(e.pointerId);
+    draw(at(e));
+  });
+  row.addEventListener('pointermove', (e) => { if (e.isPrimary && (pressed || e.pointerType === 'mouse')) draw(at(e)); });
+  row.addEventListener('pointerup', (e) => { if (pressed && e.isPrimary) { pressed = false; set(at(e)); } });
+  row.addEventListener('pointercancel', cancel);
+  row.addEventListener('pointerleave', () => { if (!pressed) draw(value); });
+  row.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const v = Math.min(5, Math.max(0.5, value + step));
+    if (v !== value) set(v);
+  });
+  draw(value);
+  return h('div', { class: 'star-row' }, row, out);
+}
+
 /** Výber jednej možnosti ako „čipy“ (zalomia sa na viac riadkov, keď je možností veľa). */
 export function choice(options, value, onChange) {
   const box = h('div', { class: 'chips', role: 'radiogroup' });
