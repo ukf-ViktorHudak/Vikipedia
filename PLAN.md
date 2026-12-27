@@ -178,12 +178,24 @@ Plán schválený 14. 12. 2026.
 - [x] Staré hodnotenia ostávajú, pravidlá Firestore netreba meniť; srdiečka pri rande ostali celé
 - [ ] Skúška na iPhone po nasadení
 
-## Filmy: každý hodnotí sám za seba – NAPROGRAMOVANÉ (po zlúčení sa nasadí)
+## Filmy: každý hodnotí sám za seba – HOTOVÉ (PR #22, nasadené 27. 12. 2026)
 - [x] V oknách „Pozreli sme“ aj pri pozretom filme nastavím len svoje hviezdičky, hodnotenie druhého iba vidím
 - [x] Kým pozretému filmu chýba moje hodnotenie, svieti mi oranžový pruh na Domove a vo Filmoch, číslo v menu (pri Filmoch alebo „Viac“) a štítok „Ohodnoť“ pri filme
 - [x] Ťuknutie na pruh otvorí všetky neohodnotené filmy naraz; po ohodnotení upozornenie zmizne
 - [x] Staré hodnotenia ostávajú, pravidlá Firestore netreba meniť (obmedzenie je v appke, nie v pravidlách)
 - [ ] Skúška na oboch iPhonoch po nasadení
+
+## Prehľadnejší dizajn – NAPROGRAMOVANÉ (po zlúčení sa nasadí)
+Vybrané 27. 12. 2026 z klikateľnej ukážky šiestich zmien (zmeny 1, 3, 4, 5, 6). Zlúčenie sekcií (zmena 2) Viktor nechcel, sekcie ostávajú.
+- [x] Filmy: nižšia hlavička, plagáty začínajú vyššie; pri posúvaní ostane hore len riadok s priečinkami. Zoradenie, celkový čas a úpravy priečinka sú pod tromi bodkami
+- [x] Všetky sekcie: šípka späť a názov v jednom riadku
+- [x] Farby s významom: svetlomodrá = Viktor, oranžová = Vika, červená = mešká (aj číslo v menu); hlavičky a bloky neutrálne, plus a pruh „Ohodnoť“ sýtomodré, hviezdičky žlté
+- [x] Spodná lišta je prilepená k spodku s plným pozadím
+- [x] Mazanie potiahnutím doľava so „Späť“ (To-do, Nákup, Balenie, Výdavky, Povinnosti, Tajné darčeky, Boli sme, Dohody); na PC kôš pri prejdení myšou. Lístok v Odkazoch sa zvesí v jeho okne
+- [x] Zmazaná vec zmizne hneď, z databázy (a u druhého) až o 5 sekúnd, preto „Späť“ zachová aj autora (`src/pending.js`, `src/swipe.js`)
+- [x] Výdavky na PC: zoznam vľavo, súhrn po mesiacoch vpravo; pribudlo porovnanie posledných 6 mesiacov
+- [x] Pravidlá Firestore netreba meniť; testy zmazania so „Späť“ v `npm run test:calc`
+- [ ] Skúška na oboch iPhonoch po nasadení (hlavne potiahnutie a lišta)
 
 ## Easter egg: ako dlho sme spolu 💙 – HOTOVÉ (PR #7)
 Návrh schválený 14. 12. 2026.

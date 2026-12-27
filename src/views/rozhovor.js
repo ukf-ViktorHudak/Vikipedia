@@ -1,8 +1,9 @@
 // Mesačný rozhovor – prebieha naživo. Appka je len sprievodca 4 otázkami
 // a ukladá sa iba dohoda, na ktorej sa zhodnete.
-import { h, header, sheet, confirmButton, empty, toast, fill } from '../ui.js';
-import { watch, add, update, remove } from '../data.js';
+import { h, header, sheet, empty, toast, fill } from '../ui.js';
+import { watch, add, update } from '../data.js';
 import { monthKey, monthName } from './rande.js';
+import { swipe, removeUndo } from '../swipe.js';
 import { moodFace } from '../faces.js';
 
 // mood = výraz našich dvoch tvárí pri otázke (kľúč zo Stavu dňa).
@@ -35,10 +36,9 @@ export function render(el, ctx) {
     start.textContent = doneThisMonth ? 'Začať znova' : 'Začať rozhovor';
 
     const sorted = [...agreements].sort((a, b) => (b.month || '').localeCompare(a.month || '') || (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    const row = (a) => h('div', { class: 'todo-row' + (a.state === 'done' ? ' done' : '') },
+    const row = (a) => swipe(h('div', { class: 'todo-row' + (a.state === 'done' ? ' done' : '') },
       h('input', { type: 'checkbox', checked: a.state === 'done', 'aria-label': `Splnené: ${a.text}`, onchange: (e) => update('agreements', a.id, { state: e.target.checked ? 'done' : 'active' }) }),
-      h('div', { class: 'todo-main still' }, h('span', { class: 'todo-title' }, a.text), h('span', { class: 'small muted' }, monthName(a.month))),
-      confirmButton('✕', () => remove('agreements', a.id)));
+      h('div', { class: 'todo-main still' }, h('span', { class: 'todo-title' }, a.text), h('span', { class: 'small muted' }, monthName(a.month)))), () => removeUndo('agreements', a.id, 'Dohoda zmazaná'));
     const group = (title, arr) => arr.length > 0 && h('section', {}, h('h2', { class: 'group-title' }, title), arr.map(row));
     fill(list, sorted.length
       ? [group('Na čom sme sa dohodli', sorted.filter((a) => a.state !== 'done')), group('Splnené', sorted.filter((a) => a.state === 'done'))]

@@ -3,9 +3,29 @@ import {
   serverTimestamp, increment, writeBatch, getDocs,
 } from 'firebase/firestore';
 import { db } from './firebase.js';
+import { createPending } from './pending.js';
 
 let uid = null;
 export const setUid = (u) => { uid = u; };
+
+// --- Zmazanie, ktoré sa dá vrátiť ---
+const redraws = new Set(); // { col, emit } každého otvoreného zoznamu
+let onRemoveError = () => {};
+export const setRemoveError = (fn) => { onRemoveError = fn; };
+const pending = createPending({
+  commit: (col, id) => deleteDoc(doc(db, col, id)),
+  changed: (col) => redraws.forEach((r) => r.col === col && r.emit()),
+  failed: (e) => { console.error('[zmazanie]', e); onRemoveError(); },
+});
+/** Vec hneď zmizne, z databázy sa zmaže o 5 sekúnd. Vráti funkciu „Späť“. */
+export const removeLater = (col, id) => pending.remove(col, id);
+export const flushRemoved = () => pending.flush();
+/** Zapíše zoznam na prekreslenie pri skrytí alebo vrátení veci. */
+function onRemoved(col, emit) {
+  const r = { col, emit };
+  redraws.add(r);
+  return () => redraws.delete(r);
+}
 
 /**
  * Sleduje kolekciu: spoločné položky + moje (aj súkromné).
@@ -16,7 +36,7 @@ export function watch(col, cb) {
   const mine = new Map();
   const emit = () => {
     const all = new Map([...shared, ...mine]);
-    cb([...all.values()]);
+    cb([...all.values()].filter((x) => !pending.isHidden(col, x.id)));
   };
   const toMap = (snap, map) => {
     map.clear();
@@ -26,14 +46,19 @@ export function watch(col, cb) {
   const onErr = (e) => console.error(`[${col}]`, e);
   const u1 = onSnapshot(query(collection(db, col), where('private', '==', false)), (s) => toMap(s, shared), onErr);
   const u2 = onSnapshot(query(collection(db, col), where('owner', '==', uid)), (s) => toMap(s, mine), onErr);
-  return () => { u1(); u2(); };
+  const u3 = onRemoved(col, emit);
+  return () => { u1(); u2(); u3(); };
 }
 
 /** Sleduje iba moje položky (napr. tajné darčeky). */
 export function watchMine(col, cb) {
-  return onSnapshot(query(collection(db, col), where('owner', '==', uid)),
-    (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))),
+  let items = [];
+  const emit = () => cb(items.filter((x) => !pending.isHidden(col, x.id)));
+  const u1 = onSnapshot(query(collection(db, col), where('owner', '==', uid)),
+    (s) => { items = s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); emit(); },
     (e) => console.error(`[${col}]`, e));
+  const u2 = onRemoved(col, emit);
+  return () => { u1(); u2(); };
 }
 
 /** Sleduje spoločné položky, kde pole == hodnota (napr. spomienky z dnešného dňa). */

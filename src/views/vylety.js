@@ -5,6 +5,7 @@ import { watch, add, update, remove, removeMany, watchSetting, saveSetting } fro
 import { tripState, daysBetween, plural } from '../calc.js';
 import { face, facePicker } from '../faces.js';
 import { icon } from '../icons.js';
+import { swipe, removeUndo } from '../swipe.js';
 
 const dateText = (iso) => { if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); return `${d}. ${m}.${y !== new Date().getFullYear() ? ' ' + y : ''}`; };
 const range = (t) => (t.to && t.to !== t.from ? `${dateText(t.from)} – ${dateText(t.to)}` : dateText(t.from));
@@ -40,7 +41,7 @@ export function render(el, ctx) {
 
   const tripBlock = (t, first) => {
     const n = daysLeft(t);
-    return h('button', { class: 'block trip' + (first ? ' wide first' : ''), type: 'button', style: `--k: var(--s-${first ? 'vylety' : 'todo'})`, onclick: () => open(t) },
+    return h('button', { class: 'block trip' + (first ? ' wide first' : ''), type: 'button', onclick: () => open(t) },
       h('h2', {}, t.title),
       h('span', { class: 'small' }, [t.place, range(t)].filter(Boolean).join(', ')),
       n === null ? h('span', { class: 'low' }, tripState(t) === 'now' ? 'Práve ste na ceste' : 'Zatiaľ bez dátumu')
@@ -102,10 +103,9 @@ export function render(el, ctx) {
 
   const refreshDetail = (t) => {
     const items = packing.filter((p) => p.tripId === t.id);
-    const row = (p) => h('label', { class: 'check-row' + (p.done ? ' done' : '') },
+    const row = (p) => swipe(h('label', { class: 'check-row' + (p.done ? ' done' : '') },
       h('input', { type: 'checkbox', checked: p.done, onchange: (e) => update('packing', p.id, { done: e.target.checked }) }),
-      h('span', { class: 'grow' }, p.text),
-      confirmButton('✕', () => remove('packing', p.id)));
+      h('span', { class: 'grow' }, p.text)), () => removeUndo('packing', p.id, `Zmazané: ${p.text}`));
     const groups = [...ctx.whoOptions().map(([v]) => v)].map((w) => {
       const g = items.filter((p) => (p.who || 'both') === w).sort((a, b) => Number(a.done) - Number(b.done) || a.text.localeCompare(b.text, 'sk'));
       return g.length ? h('section', {}, h('div', { class: 'who-title' }, face(w, 30), h('h2', { class: 'group-title' }, w === 'both' ? 'Spoločné' : ctx.name(w))), ...g.map(row)) : null;
@@ -127,7 +127,7 @@ export function render(el, ctx) {
 
     const n = daysLeft(t);
     const back = () => { openId = null; draw(); window.scrollTo(0, 0); };
-    fill(detail.head, h('header', { class: 'sec-head', style: '--k: var(--s-vylety)' },
+    fill(detail.head, h('header', { class: 'sec-head' },
       h('div', { class: 'row between head-top' },
         h('button', { class: 'back', type: 'button', onclick: back }, icon('back', 20), 'Výlety'),
         h('button', { class: 'back', type: 'button', onclick: () => edit(trips.find((x) => x.id === t.id)) }, 'Upraviť')),

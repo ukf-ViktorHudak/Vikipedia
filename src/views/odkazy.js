@@ -1,9 +1,10 @@
 // Odkazy – lístky na chladničke. Zostanú, kým ich niekto nezmaže.
-import { h, header, sheet, confirmButton, privateToggle, empty } from '../ui.js';
-import { watch, add, update, remove } from '../data.js';
+import { h, header, sheet, privateToggle, empty } from '../ui.js';
+import { watch, add, update } from '../data.js';
 import { notifyNote } from '../push.js';
 import { face } from '../faces.js';
 import { icon } from '../icons.js';
+import { removeUndo } from '../swipe.js';
 
 // Farby papierikov. Každý lístok dostane farbu automaticky podľa svojho ID
 // (stále rovnakú), a dva lístky vedľa seba nikdy nemajú rovnakú farbu.
@@ -44,8 +45,7 @@ export function render(el, ctx) {
     },
       h('p', { class: 'note-text' }, n.text),
       h('footer', {},
-        h('span', { class: 'row' }, face(n.owner, 30), n.private && icon('zamok', 17)),
-        confirmButton('✕', () => remove('notes', n.id))))));
+        h('span', { class: 'row' }, face(n.owner, 30), n.private && icon('zamok', 17))))));
   });
 }
 
@@ -72,7 +72,8 @@ export function noteForm(ctx, note, close) {
       }
     },
   }, text, canPrivate && privateToggle(priv, (v) => { priv = v; }),
-  h('button', { class: 'btn primary big' }, note ? 'Uložiť' : 'Nalepiť na chladničku'));
+  h('button', { class: 'btn primary big' }, note ? 'Uložiť' : 'Nalepiť na chladničku'),
+  note && h('button', { type: 'button', class: 'btn danger', onclick: () => { close(); removeUndo('notes', note.id, 'Lístok zvesený'); } }, 'Zvesiť lístok'));
   setTimeout(() => text.focus(), 300);
   return form;
 }

@@ -1,6 +1,7 @@
 // Wishlist – moje želania (druhý ich vidí) + tajné darčeky pre partnera (druhý ich nikdy nevidí).
 import { h, header, sheet, segmented, confirmButton, empty, fill, toast } from '../ui.js';
 import { icon } from '../icons.js';
+import { swipe, removeUndo } from '../swipe.js';
 import { watch, watchMine, add, update, remove } from '../data.js';
 
 const safeUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } };
@@ -43,7 +44,7 @@ export function render(el, ctx) {
     toast('Pridané medzi tvoje tajné darčeky');
   };
 
-  const giftRow = (g) => h('div', { class: 'todo-row' + (g.bought ? ' done' : '') },
+  const giftRow = (g) => swipe(h('div', { class: 'todo-row' + (g.bought ? ' done' : '') },
     h('input', { type: 'checkbox', checked: !!g.bought, 'aria-label': 'Kúpené', onchange: (e) => update('gifts', g.id, { bought: e.target.checked }) }),
     h('button', { class: 'todo-main', type: 'button', onclick: () => editGift(ctx, g) },
       h('span', { class: 'todo-title' }, g.title),
@@ -51,8 +52,7 @@ export function render(el, ctx) {
       h('span', { class: 'todo-meta' },
         g.wishId && h('span', {}, 'z wishlistu'),
         g.price && h('span', { class: 'strong' }, g.price))),
-    linkEl(g.link),
-    confirmButton('✕', () => remove('gifts', g.id)));
+    linkEl(g.link)), () => removeUndo('gifts', g.id));
 
   const draw = () => {
     drawTabs();

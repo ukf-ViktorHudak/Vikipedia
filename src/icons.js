@@ -14,6 +14,8 @@ const P = {
   vydavky: '<path d="M17 6.5A7 7 0 1 0 17 17.5"/><path d="M4 10h9M4 14h9"/>',
   domov: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
   povinnosti: '<path d="M15 3 10.5 11"/><path d="M6 12h9l1.5 9h-12z"/><path d="M9 15v6M12.5 15v6"/>',
+  kos: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/>',
+  bodky: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   back: '<path d="m14 6-6 6 6 6"/>',
   kocka: '<rect x="4" y="4" width="16" height="16" rx="5"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01"/>',

@@ -55,7 +55,7 @@ export function render(el, ctx, sections) {
     return h('section', { class: 'menu-group' },
       h('h2', { class: 'group-title' }, g),
       h('div', { class: 'home-grid' }, ...items.map((x, i) => h('a', {
-        class: 'block' + (items.length % 2 && i === items.length - 1 ? ' wide' : ''), href: `#/${x.id}`, style: `--k: var(--s-${x.id})`,
+        class: 'block' + (items.length % 2 && i === items.length - 1 ? ' wide' : ''), href: `#/${x.id}`,
       }, h('div', { class: 'row between' }, h('h3', {}, x.label), icon(x.id, 24)), h('span', { class: 'low' }, lines.get(x.id))))));
   };
   el.append(head, ...[...new Set(sections.map((x) => x.group))].map(group),

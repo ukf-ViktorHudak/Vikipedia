@@ -3,7 +3,7 @@ import './styles.css';
 import { icon } from './icons.js';
 import { h, fill, toast, segmented, header } from './ui.js';
 import { login, logout, onUser, redirectResult } from './firebase.js';
-import { setUid, ensureUser, watchUsers, checkAccess, setMyName, setMyTabs, exportAll, watch, watchStatuses, watchSetting, saveSetting } from './data.js';
+import { setUid, ensureUser, watchUsers, checkAccess, setMyName, setMyTabs, exportAll, watch, watchStatuses, watchSetting, saveSetting, setRemoveError } from './data.js';
 import { setFaces, shapeOf, shapeFace, face } from './faces.js';
 import { quickAdd, isQuick } from './pridat.js';
 import { applyTheme, getTheme, setTheme, paintBar } from './theme.js';
@@ -26,6 +26,7 @@ import * as viac from './views/viac.js';
 import * as domov from './views/domov.js';
 
 applyTheme();
+setRemoveError(() => toast('Nepodarilo sa zmazať'));
 
 // Všetky sekcie appky. Tie bez "view" sú označené ako „čoskoro“.
 const SECTIONS = [

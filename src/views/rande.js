@@ -3,6 +3,7 @@ import { h, header, sheet, segmented, confirmButton, privateToggle, lockMark, em
 import { watch, add, update, remove, watchSetting, saveSetting } from '../data.js';
 import { face } from '../faces.js';
 import { icon } from '../icons.js';
+import { swipe, removeUndo } from '../swipe.js';
 import { MOODS, appMatching, pickFresh, pickBonus, toStoredIdea } from '../dateGen.js';
 
 export const PLACES = [['doma', 'Doma'], ['vonku', 'Vonku']];
@@ -76,7 +77,7 @@ export function render(el, ctx) {
       i.note && h('span', { class: 'small muted clamp' }, i.note)),
     h('button', { class: 'btn small', onclick: () => planSheet(i) }, 'Naplánovať'));
 
-  const plannedBlock = (i) => h('article', { class: 'block wide planned', style: '--k: var(--s-rande)' },
+  const plannedBlock = (i) => h('article', { class: 'block wide planned' },
     h('button', { class: 'todo-main', type: 'button', onclick: () => edit(ctx, i) },
       h('span', { class: 'strong' }, dayText(i.plannedFor)),
       h('h2', {}, i.title, lockMark(i)),
@@ -190,13 +191,12 @@ export function render(el, ctx) {
     const people = [ctx.me, ctx.partner].filter(Boolean);
     fill(body, months.map((m) => h('section', {},
       h('h2', { class: 'group-title' }, `${monthName(m)}, ${byMonth[m]}×`),
-      sorted.filter((l) => l.date.startsWith(m)).map((l) => h('div', { class: 'todo-row' },
+      sorted.filter((l) => l.date.startsWith(m)).map((l) => swipe(h('div', { class: 'todo-row' },
         h('div', { class: 'grow stack-tight date-log' },
           h('span', { class: 'todo-title' }, l.title),
           h('span', { class: 'small muted' }, dateText(l.date)),
           people.map((p) => h('div', { class: 'row' }, face(p.id, 28),
-            h('span', { class: 'hearts mini' }, stars(l.ratings?.[p.id] || 0, (n) => update('dateLog', l.id, { [`ratings.${p.id}`]: n }), 'srdce'))))),
-        confirmButton('✕', () => remove('dateLog', l.id)))))));
+            h('span', { class: 'hearts mini' }, stars(l.ratings?.[p.id] || 0, (n) => update('dateLog', l.id, { [`ratings.${p.id}`]: n }), 'srdce')))))), () => removeUndo('dateLog', l.id))))));
   };
 
   const draw = () => {

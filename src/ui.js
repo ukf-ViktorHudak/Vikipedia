@@ -91,14 +91,13 @@ export const empty = (text) => h('div', { class: 'empty' }, face('both', 64), h(
 const PLAIN = ['viac', 'nastavenia'];
 
 /**
- * Hlavička sekcie: farebné pole s veľkým názvom. Farba je premenná --s-<id> v styles.css.
+ * Hlavička sekcie: pole s veľkým názvom a šípkou späť (pri sekciách z „Viac“).
  * Tlačidlo „+ Nová…“ sa neukazuje, spúšťa ho veľké plus v spodnej lište (main.js).
  */
 export function header(id, title, ...extra) {
   extra.filter((x) => x instanceof HTMLElement && x.matches('.btn.primary')).forEach((b) => b.classList.add('head-add'));
-  return h('header', { class: 'sec-head' + (PLAIN.includes(id) ? ' plain' : ''), style: `--k: var(--s-${id}, var(--s-todo))` },
-    h('a', { class: 'back', href: '#/viac' }, icon('back', 20), 'Viac'),
-    h('h1', {}, title), ...extra);
+  return h('header', { class: 'sec-head' + (PLAIN.includes(id) ? ' plain' : '') },
+    h('div', { class: 'title-row' }, h('a', { class: 'back', href: '#/viac', 'aria-label': 'Späť na Viac' }, icon('back', 24)), h('h1', {}, title)), ...extra);
 }
 
 /** Dátum ako 'YYYY-MM-DD' v miestnom čase. */
