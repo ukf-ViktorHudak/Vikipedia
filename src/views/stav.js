@@ -36,7 +36,7 @@ function picker(ctx, onSave) {
     set(statuses) {
       const mine = statuses.find((s) => s.id === ctx.user.uid);
       my = isToday(mine) ? mine : null;
-      if (!filled) { text.value = my?.text || ''; filled = true; }
+      if (!filled) { text.value = text.defaultValue = my?.text || ''; filled = true; }
       draw();
     },
   };

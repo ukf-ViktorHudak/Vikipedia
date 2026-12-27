@@ -254,16 +254,19 @@ textarea.input { resize: vertical; }
 .switch-row input:checked + .switch::after { transform: translateX(20px); background: var(--primary-text); }
 .switch-row input:focus-visible + .switch { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* Bottom sheet */
+/* Bottom sheet. Kým je otvorený, stránka za ním stojí (src/potiahnutie.js). */
+html.locked { overflow: hidden; }
 .sheet-wrap { position: fixed; inset: 0; z-index: 50; background: rgba(8, 14, 28, 0); transition: background .25s; display: flex; align-items: flex-end; justify-content: center; }
 .sheet-wrap.open { background: rgba(8, 14, 28, .5); }
 .sheet {
-  background: var(--bg); width: 100%; max-width: 720px; max-height: 92dvh; overflow-y: auto;
-  border-radius: 32px 32px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 20px);
+  background: var(--bg); width: 100%; max-width: 720px; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 32px 32px 0 0; padding: 0 20px calc(env(safe-area-inset-bottom) + 20px);
   transform: translateY(100%); transition: transform .25s cubic-bezier(.2,.9,.3,1.1);
 }
 .sheet-wrap.open .sheet { transform: none; }
-.sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.sheet-head { position: sticky; z-index: 3; top: 0; display: flex; justify-content: space-between; align-items: center; margin: 0 -20px; padding: 26px 20px 12px; background: var(--bg); }
+/* Úchytka: naznačuje, že okno sa dá potiahnuť nadol */
+.sheet-head::before { content: ''; position: absolute; top: 9px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: var(--ring); opacity: .55; }
 .sheet-head h2 { font-size: 26px; line-height: 1.1; overflow-wrap: anywhere; }
 .sheet-x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--chip); font-weight: 700; cursor: pointer; }
 
@@ -654,8 +657,10 @@ button.film-head { min-height: 44px; align-items: center; cursor: pointer; }
 
   /* Formuláre ako okno v strede */
   .sheet-wrap { align-items: center; padding: 24px; }
-  .sheet { max-width: 540px; max-height: min(88dvh, 860px); border-radius: 30px; padding: 24px; transform: translateY(16px) scale(.97); opacity: 0; transition: transform .2s, opacity .2s; }
+  .sheet { max-width: 540px; max-height: min(88dvh, 860px); border-radius: 30px; padding: 0 24px 24px; transform: translateY(16px) scale(.97); opacity: 0; transition: transform .2s, opacity .2s; }
   .sheet-wrap.open .sheet { opacity: 1; }
+  .sheet-head { margin: 0 -24px; padding: 24px 24px 12px; }
+  .sheet-head::before { display: none; }
   .toast { left: calc(50% + 126px); bottom: 32px; }
 }
 /* Veľký monitor: tri stĺpce */

@@ -64,9 +64,5 @@ export function open() {
   };
 
   const unsub = watchSetting('couple', (d) => { since = d.since || null; draw(); });
-  const close = sheet('Psst…', body);
-  // keď sa panel zavrie, prestaň sledovať databázu
-  const obs = new MutationObserver(() => { if (!body.isConnected) { unsub(); obs.disconnect(); } });
-  obs.observe(document.body, { childList: true });
-  return close;
+  return sheet('Psst…', body, unsub); // keď sa panel zavrie, prestaň sledovať databázu
 }

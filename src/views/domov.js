@@ -196,7 +196,7 @@ export function render(el, ctx) {
     const drawRows = () => {
       const on = tmp.map((id) => WIDGETS.find((w) => w.id === id));
       const off = WIDGETS.filter((w) => !tmp.includes(w.id));
-      const move = (i, d) => { const j = i + d; [tmp[i], tmp[j]] = [tmp[j], tmp[i]]; drawRows(); };
+      const move = (i, d) => { const j = i + d; [tmp[i], tmp[j]] = [tmp[j], tmp[i]]; rows.dataset.keep = '1'; drawRows(); };
       rows.replaceChildren(
         h('p', { class: 'muted small' }, 'Zapni, čo chceš vidieť, a šípkami zmeň poradie. Platí len pre teba.'),
         ...on.map((w, i) => h('div', { class: 'widget-row on' },
@@ -204,12 +204,12 @@ export function render(el, ctx) {
           h('span', { class: 'grow' }, w.title),
           h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Vyššie', disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
           h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Nižšie', disabled: i === on.length - 1, onclick: () => move(i, 1) }, '↓'),
-          h('button', { type: 'button', class: 'btn small', onclick: () => { tmp = tmp.filter((x) => x !== w.id); drawRows(); } }, 'Skryť'))),
+          h('button', { type: 'button', class: 'btn small', onclick: () => { tmp = tmp.filter((x) => x !== w.id); rows.dataset.keep = '1'; drawRows(); } }, 'Skryť'))),
         off.length ? h('h3', { class: 'group-title' }, 'Skryté') : null,
         ...off.map((w) => h('div', { class: 'widget-row' },
           h('span', { class: 'home-ico' }, icon(w.id === 'pripomienky' ? 'rozhovor' : w.id, 18)),
           h('span', { class: 'grow' }, w.title),
-          h('button', { type: 'button', class: 'btn small primary-soft', onclick: () => { tmp.push(w.id); drawRows(); } }, '+ Pridať'))),
+          h('button', { type: 'button', class: 'btn small primary-soft', onclick: () => { tmp.push(w.id); rows.dataset.keep = '1'; drawRows(); } }, '+ Pridať'))),
         h('button', { type: 'button', class: 'btn primary big', onclick: async () => {
           list = tmp; draw(); close();
           try { await setMyHome(list); } catch (e) { toast('Nepodarilo sa uložiť'); }
