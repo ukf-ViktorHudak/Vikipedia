@@ -68,7 +68,7 @@ function guide(ctx) {
         step > 0 && h('button', { class: 'btn', type: 'button', onclick: () => { step--; draw(); } }, 'Späť'),
         last
           ? h('button', { class: 'btn primary grow', type: 'button', onclick: save }, 'Uložiť dohodu')
-          : h('button', { class: 'btn primary grow', type: 'button', onclick: () => { step++; draw(); } }, 'Ďalej')));
+          : h('button', { class: 'btn primary grow', type: 'button', onclick: () => { step++; box.dataset.keep = '1'; draw(); } }, 'Ďalej')));
     if (last) setTimeout(() => text.focus(), 100);
   };
   async function save() {

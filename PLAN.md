@@ -185,7 +185,7 @@ Plán schválený 14. 12. 2026.
 - [x] Staré hodnotenia ostávajú, pravidlá Firestore netreba meniť (obmedzenie je v appke, nie v pravidlách)
 - [ ] Skúška na oboch iPhonoch po nasadení
 
-## Prehľadnejší dizajn – NAPROGRAMOVANÉ (po zlúčení sa nasadí)
+## Prehľadnejší dizajn – HOTOVÉ (PR #23, nasadené 27. 12. 2026)
 Vybrané 27. 12. 2026 z klikateľnej ukážky šiestich zmien (zmeny 1, 3, 4, 5, 6). Zlúčenie sekcií (zmena 2) Viktor nechcel, sekcie ostávajú.
 - [x] Filmy: nižšia hlavička, plagáty začínajú vyššie; pri posúvaní ostane hore len riadok s priečinkami. Zoradenie, celkový čas a úpravy priečinka sú pod tromi bodkami
 - [x] Všetky sekcie: šípka späť a názov v jednom riadku
@@ -196,6 +196,16 @@ Vybrané 27. 12. 2026 z klikateľnej ukážky šiestich zmien (zmeny 1, 3, 4, 5,
 - [x] Výdavky na PC: zoznam vľavo, súhrn po mesiacoch vpravo; pribudlo porovnanie posledných 6 mesiacov
 - [x] Pravidlá Firestore netreba meniť; testy zmazania so „Späť“ v `npm run test:calc`
 - [ ] Skúška na oboch iPhonoch po nasadení (hlavne potiahnutie a lišta)
+
+## Okná sa zatvárajú gestom – NAPROGRAMOVANÉ (po zlúčení sa nasadí)
+Viktor 27. 12. 2026: okno sa dalo zavrieť len krížikom a pri ťahaní sa posúvala stránka za ním.
+- [x] Každé vyskakovacie okno sa zavrie potiahnutím nadol alebo švihnutím; dlhé okno sa najprv posunie na začiatok, potom sa ťahá (`src/potiahnutie.js`)
+- [x] Funguje aj krížik, ťuknutie vedľa okna a na PC kláves Esc
+- [x] Stránka za otvoreným oknom stojí
+- [x] Názov okna a krížik ostávajú pri posúvaní hore, na mobile je nad nimi úchytka
+- [x] Rozpísaný formulár zavretý gestom sa dá 4,5 sekundy vrátiť cez „Späť“; krížik zatvára hneď
+- [x] Testy v `npm run test:calc`
+- [ ] Skúška na oboch iPhonoch po nasadení
 
 ## Easter egg: ako dlho sme spolu 💙 – HOTOVÉ (PR #7)
 Návrh schválený 14. 12. 2026.

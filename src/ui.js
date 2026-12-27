@@ -1,6 +1,7 @@
 // Malé pomôcky na tvorbu HTML bez frameworku.
 import { icon } from './icons.js';
 import { face } from './faces.js';
+import { lockPage, unlockPage, pullToClose } from './potiahnutie.js';
 
 /** h('button', { class: 'x', onclick: fn }, 'Text', ...) */
 export function h(tag, props = {}, ...children) {
@@ -48,16 +49,52 @@ export function confirmButton(label, onConfirm, cls = 'icon-btn') {
   return b;
 }
 
-/** Spodný panel (bottom sheet) s formulárom. Vráti funkciu na zatvorenie; onClose sa zavolá pri každom zatvorení. */
+const sheets = []; // otvorené okná, posledné je navrchu
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) sheets.at(-1)?.(); });
+
+/**
+ * Spodný panel (bottom sheet) s formulárom. Vráti funkciu na zatvorenie; onClose sa zavolá pri každom zatvorení.
+ * Zavrie sa krížikom, potiahnutím nadol, ťuknutím vedľa alebo klávesom Esc.
+ * Keď človek zavrie rozrobený formulár inak než krížikom, na chvíľu sa ponúkne „Späť“.
+ */
 export function sheet(title, content, onClose) {
-  let closed = false;
-  const close = () => { if (closed) return; closed = true; onClose?.(); wrap.classList.remove('open'); setTimeout(() => wrap.remove(), 250); };
-  const wrap = h('div', { class: 'sheet-wrap', onclick: (e) => { if (e.target === wrap) close(); } },
-    h('div', { class: 'sheet', role: 'dialog', 'aria-label': title },
-      h('div', { class: 'sheet-head' }, h('h2', {}, title), h('button', { class: 'sheet-x', type: 'button', onclick: close, 'aria-label': 'Zavrieť' }, '✕')),
-      content));
-  document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add('open'));
+  let state = 'closed';
+  let touched = false;
+  let timer;
+  const finish = () => { clearTimeout(timer); timer = null; onClose?.(); };
+  const show = () => {
+    state = 'open';
+    lockPage();
+    sheets.push(dismiss);
+    document.body.append(wrap);
+    requestAnimationFrame(() => wrap.classList.add('open'));
+  };
+  const hide = () => {
+    state = 'closed';
+    sheets.splice(sheets.indexOf(dismiss), 1);
+    unlockPage();
+    if (wrap.contains(document.activeElement)) document.activeElement.blur();
+    wrap.classList.remove('open');
+    setTimeout(() => { if (state === 'closed') wrap.remove(); }, 250);
+  };
+  const close = () => { if (state === 'open') { hide(); finish(); } };
+  const unsaved = () => content.dataset.keep || touched
+    || [...wrap.querySelectorAll('form :is(input:not([type="checkbox"], [type="file"]), textarea)')].some((x) => x.value !== x.defaultValue);
+  function dismiss() {
+    if (state !== 'open') return;
+    if (!unsaved()) { close(); return; }
+    hide();
+    timer = setTimeout(finish, 5000);
+    toast('Neuložené, okno je zavreté', () => { if (timer && state === 'closed') { clearTimeout(timer); timer = null; show(); } });
+  }
+  const panel = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    h('div', { class: 'sheet-head' }, h('h2', {}, title), h('button', { class: 'sheet-x', type: 'button', onclick: close, 'aria-label': 'Zavrieť' }, '✕')),
+    content);
+  const wrap = h('div', { class: 'sheet-wrap', onclick: (e) => { if (e.target === wrap) dismiss(); } }, panel);
+  // Zmena voľby vo formulári (čip, tvár, prepínač) je tiež rozrobená práca.
+  panel.addEventListener('click', (e) => { if (e.target.closest('form [role="radio"], form .chip, form input[type="checkbox"]')) touched = true; });
+  pullToClose(wrap, panel, dismiss);
+  show();
   return close;
 }
 
