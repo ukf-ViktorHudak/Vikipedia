@@ -4,6 +4,7 @@ import { watch, add, update, remove } from '../data.js';
 import { money, parseMoney, owedFor, balance, monthlyTotals } from '../calc.js';
 import { monthName } from './rande.js';
 import { face, facePicker } from '../faces.js';
+import { swipe, removeUndo } from '../swipe.js';
 
 export const CATS = [
   ['jedlo', 'Jedlo'],
@@ -31,14 +32,16 @@ const SPLIT = { half: 'napoly', other: 'celé za druhého', self: 'len pre seba'
 
 export function render(el, ctx) {
   let items = [];
-  let tab = 'list';
   const saw = seesaw(ctx);
   const top = h('div', { class: 'saw-text' });
-  const body = h('div', { class: 'stack cols' });
+  // Na PC sú zoznam a súhrn vedľa seba, na telefóne sa medzi nimi prepína (styles.css).
+  const list = h('div', { class: 'stack exp-list' });
+  const months = h('aside', { class: 'stack exp-months' });
+  const cols = h('div', { class: 'exp-cols' }, list, months);
   el.append(
     header('vydavky', 'Výdavky', h('button', { class: 'btn primary', onclick: () => edit(ctx) }, '+ Výdavok'), saw.el, top),
-    segmented('tab', [['list', 'Zoznam'], ['months', 'Po mesiacoch']], tab, (v) => { tab = v; draw(); }),
-    body);
+    h('div', { class: 'exp-seg' }, segmented('tab', [['list', 'Zoznam'], ['months', 'Po mesiacoch']], 'list', (v) => cols.classList.toggle('show-months', v === 'months'))),
+    cols);
 
   const drawTop = () => {
     const b = balance(items, ctx.user.uid);
@@ -54,33 +57,38 @@ export function render(el, ctx) {
     const text = [
       h('span', { class: 'todo-title' }, settleRow ? 'Vyrovnanie' : e.title),
       h('span', { class: 'small muted' }, [dateText(e.date), !settleRow && catLabel(e.category), settleRow ? `dlh vracia ${ctx.name(e.paidBy)}` : SPLIT[e.split] || `druhý ${money(e.owed)}`].filter(Boolean).join(', '))];
-    return h('div', { class: 'todo-row' },
+    return swipe(h('div', { class: 'todo-row' },
       settleRow ? h('div', { class: 'todo-main still' }, ...text) : h('button', { class: 'todo-main', type: 'button', onclick: () => edit(ctx, e) }, ...text),
       h('span', { class: 'strong money' }, money(e.amount)),
-      settleRow ? confirmButton('✕', () => remove('expenses', e.id)) : face(e.paidBy, 32));
+      face(e.paidBy, 32)), () => removeUndo('expenses', e.id, settleRow ? 'Vyrovnanie zmazané' : 'Výdavok zmazaný'));
   };
 
   const drawList = () => {
-    if (!items.length) return fill(body, empty('Zatiaľ žiadne výdavky. Prvý pridáš cez plus.'));
+    if (!items.length) return fill(list, empty('Zatiaľ žiadne výdavky. Prvý pridáš cez plus.'));
     const sorted = [...items].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    const months = [...new Set(sorted.map((e) => e.date.slice(0, 7)))];
-    fill(body, months.map((m) => h('section', {},
+    const keys = [...new Set(sorted.map((e) => e.date.slice(0, 7)))];
+    fill(list, keys.map((m) => h('section', {},
       h('h2', { class: 'group-title' }, monthName(m)),
       ...sorted.filter((e) => e.date.startsWith(m)).map(row))));
   };
 
+  const barRow = (label, sum, of) => h('div', { class: 'cat-row' },
+    h('span', {}, label), h('span', { class: 'money' }, money(sum)),
+    h('span', { class: 'bar-wrap' }, h('span', { class: 'bar', style: { width: `${Math.round(100 * sum / of)}%` } })));
+
   const drawMonths = () => {
     const t = monthlyTotals(items);
     const keys = Object.keys(t).sort().reverse();
-    if (!keys.length) return fill(body, empty('Prehľad sa ukáže po prvom výdavku.'));
-    fill(body, keys.map((m) => h('section', { class: 'month' },
+    if (!keys.length) return fill(months, empty('Prehľad sa ukáže po prvom výdavku.'));
+    const max = Math.max(...keys.map((m) => t[m].total));
+    fill(months, keys.length > 1 && h('section', { class: 'card' }, h('h2', { class: 'group-title' }, 'Spolu za mesiac'),
+      keys.slice(0, 6).map((m) => barRow(monthName(m), t[m].total, max))),
+    keys.map((m) => h('section', { class: 'month' },
       h('div', { class: 'row between' }, h('h2', { class: 'group-title' }, monthName(m)), h('span', { class: 'strong money' }, money(t[m].total))),
-      ...CATS.filter(([c]) => t[m].cats[c]).sort(([a], [b]) => t[m].cats[b] - t[m].cats[a]).map(([c, l]) => h('div', { class: 'cat-row' },
-        h('span', {}, l), h('span', { class: 'money' }, money(t[m].cats[c])),
-        h('span', { class: 'bar-wrap' }, h('span', { class: 'bar', style: { width: `${Math.round(100 * t[m].cats[c] / t[m].total)}%` } })))))));
+      ...CATS.filter(([c]) => t[m].cats[c]).sort(([a], [b]) => t[m].cats[b] - t[m].cats[a]).map(([c, l]) => barRow(l, t[m].cats[c], t[m].total)))));
   };
 
-  const draw = () => { drawTop(); if (tab === 'list') drawList(); else drawMonths(); };
+  const draw = () => { drawTop(); drawList(); drawMonths(); };
   return watch('expenses', (v) => { items = v.filter((e) => e.date && e.amount); draw(); });
 }
 

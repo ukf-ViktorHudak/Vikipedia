@@ -61,9 +61,24 @@ export function render(el, ctx) {
   const turnBox = h('div', { class: 'turn-box' });
   const chipsBox = h('div');
   const body = h('div', { class: 'stack' });
+  // Zoradenie, celkový čas a úpravy priečinka sú v ponuke pod tromi bodkami.
+  let info = {};
+  const menuBtn = h('button', { type: 'button', class: 'film-menu', 'aria-label': 'Zoradenie a priečinok', onclick: () => menuSheet() }, icon('bodky', 24));
+  const bar = h('div', { class: 'film-bar' }, chipsBox, menuBtn);
+  const head = header('filmy', 'Filmy', h('button', { class: 'btn primary', onclick: () => addSheet(ctx, folderOpts()) }, '+ Pridať'),
+      segmented('tab', [['want', 'Chceme'], ['watched', 'Videli sme'], ['random', 'Vylosovať']], tab, (v) => { tab = v; draw(); }), bar);
+  head.classList.add('film-sticky');
+  head.querySelector('.title-row').append(turnBox);
+  // Pri posúvaní ostane hore len posledný riadok hlavičky (priečinky, pri losovaní prepínač).
+  const pin = () => {
+    const last = tab === 'random' ? head.querySelector('.seg') : bar;
+    head.style.top = `calc(${8 - last.offsetTop}px + env(safe-area-inset-top))`;
+  };
+  const pinner = new ResizeObserver(pin);
+  pinner.observe(head);
   el.append(
-    header('filmy', 'Filmy', h('button', { class: 'btn primary', onclick: () => addSheet(ctx, folderOpts()) }, '+ Pridať'), turnBox,
-      segmented('tab', [['want', 'Chceme'], ['watched', 'Videli sme'], ['random', 'Vylosovať']], tab, (v) => { tab = v; draw(); }), chipsBox),
+    h('div', { class: 'film-cap' }),
+    head,
     body,
     h('p', { class: 'muted small center tmdb-note' }, 'Údaje a plagáty: TMDB'));
 
@@ -93,9 +108,7 @@ export function render(el, ctx) {
     return grids.get(name);
   };
   /** Zoradí zobrazené filmy podľa vydania, každý priečinok zvlášť. Chýbajúce dátumy si vypýta z TMDB a uloží, nabudúce ich už netreba. */
-  const sortByRelease = async (btn) => {
-    btn.disabled = true;
-    btn.textContent = 'Zoraďujem…';
+  const sortByRelease = async () => {
     const lists = groups.map(([, l]) => l);
     const want = lists.flat();
     const dates = {};
@@ -109,6 +122,14 @@ export function render(el, ctx) {
     save(lists.flatMap((l) => releaseOrder(l, dates)).map(([id, order]) => [id, { order, ...(dates[id] ? { released: dates[id] } : {}) }]));
     toast(failed ? 'Zoradené, niektoré filmy len podľa roku' : 'Zoradené od najstaršieho', () => save(before));
     draw();
+  };
+  const menuSheet = () => {
+    const item = (label, fn) => h('button', { type: 'button', class: 'btn big', onclick: () => { close(); fn(); } }, label);
+    const close = sheet(folder || 'Všetky filmy', h('div', { class: 'stack' },
+      info.list?.length ? totalLine(tab === 'watched' ? 'Zabralo nám to' : 'Spolu', info.list, info.movable && 'Poradie zmeníš tak, že film podržíš a potiahneš.') : h('p', { class: 'muted' }, 'Zatiaľ tu nič nie je.'),
+      info.movable && item('Zoradiť podľa vydania', sortByRelease),
+      folder && item('Pridať filmy do priečinka', () => fillFolder(folder, movies, posterEl)),
+      folder && item('Upraviť priečinok', () => editFolder(folder, names(), movies, openFolder))));
   };
   const wantTile = (m) => {
     const sig = JSON.stringify([m.title, m.poster, m.type, m.year, m.runtime, m.wants, m.private, ctx.people.length]);
@@ -130,10 +151,10 @@ export function render(el, ctx) {
     if ([...grids.values()].some((g) => g.sorter.busy())) { redraw = true; return; }
     const turn = whoseTurn(movies, [ctx.me, ctx.partner].filter(Boolean));
     const s = streak(movies);
-    turnBox.replaceChildren(h('div', { class: 'head-who' }, face(turn || 'both', 62),
-      h('div', {},
+    turnBox.replaceChildren(h('div', { class: 'head-who' }, h('div', {},
         h('strong', {}, turn ? `Vyberá ${ctx.name(turn)}` : 'Vyberá ktokoľvek'),
-        s.n >= 2 && h('div', {}, `${ctx.name(s.by)} ${s.n}× po sebe, je čas na zmenu`))));
+        s.n >= 2 && h('div', { class: 'small' }, `${ctx.name(s.by)} ${s.n}× po sebe`)), face(turn || 'both', 42)));
+    menuBtn.classList.toggle('hidden', tab === 'random');
 
     if (loaded && folder && !names().includes(folder)) folder = '';
     const scroll = chipsBox.firstChild?.scrollLeft || 0;
@@ -147,13 +168,9 @@ export function render(el, ctx) {
       groups = byFolder(list, folder ? [folder] : names());
       const heads = !folder && groups.some(([n]) => n);
       const movable = !watched && groups.some(([, l]) => l.length > 1);
+      info = { list, movable };
       fill(body,
         rateNudge(ctx, movies),
-        list.length > 0 && totalLine(watched ? 'Zabralo nám to' : 'Spolu', list, movable && 'Poradie zmeníš tak, že film podržíš a potiahneš.'),
-        (movable || folder) && h('div', { class: 'film-tools' },
-          movable && h('button', { type: 'button', class: 'btn small', onclick: (e) => sortByRelease(e.currentTarget) }, 'Zoradiť podľa vydania'),
-          folder && h('button', { type: 'button', class: 'btn small', onclick: () => fillFolder(folder, movies, posterEl) }, 'Pridať filmy'),
-          folder && h('button', { type: 'button', class: 'btn small', onclick: () => editFolder(folder, names(), movies, openFolder) }, 'Upraviť priečinok')),
         groups.map(([n, l]) => {
           let box;
           if (watched) box = h('div', {}, ...l.map((m) => seenRow(ctx, m, movies, folderOpts())));
@@ -170,7 +187,7 @@ export function render(el, ctx) {
 
   const unwatch = watch('movies', (v) => { movies = v; loaded = true; draw(); });
   const unwatchFolders = watchSetting('movieFolders', (v) => { saved = v.names || []; draw(); });
-  return () => { unwatch(); unwatchFolders(); grids.forEach((g) => g.sorter.destroy()); };
+  return () => { pinner.disconnect(); unwatch(); unwatchFolders(); grids.forEach((g) => g.sorter.destroy()); };
 }
 
 // Film bez plagátu dostane nakreslený: pozadie, [farba, tvary]. Obsah je pevný, preto innerHTML.
@@ -259,7 +276,7 @@ function seenRow(ctx, m, all, fo) {
       h('span', { class: 'todo-title' }, m.title, lockMark(m)),
       h('span', { class: 'todo-meta' },
         avg ? h('span', { class: 'with-ico score-star' }, icon('hviezda', 16), avg) : h('span', {}, 'bez hodnotenia'),
-        !m.ratings?.[ctx.user.uid] && h('span', { class: 'late' }, 'Ohodnoť'),
+        !m.ratings?.[ctx.user.uid] && h('span', { class: 'todo-tag' }, 'Ohodnoť'),
         m.watchedAt && h('span', {}, dayText(m.watchedAt)))),
     face(m.pickedBy || 'both', 32));
 }

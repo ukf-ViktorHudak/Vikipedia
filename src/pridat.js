@@ -19,7 +19,7 @@ export function quickAdd(ctx, kind = 'todo', preset = null) {
   const draw = () => {
     stop?.(); stop = null;
     fill(kinds, KINDS.map(([k, l]) => h('button', {
-      type: 'button', role: 'radio', 'aria-checked': String(k === kind), class: k === kind ? 'on' : '', style: `--k: var(--s-${k})`,
+      type: 'button', role: 'radio', 'aria-checked': String(k === kind), class: k === kind ? 'on' : '',
       onclick: () => { if (k !== kind) { kind = k; draw(); } },
     }, icon(k, 24), l)));
     if (kind === 'nakup') {

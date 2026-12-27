@@ -3,6 +3,7 @@ import { h, header, sheet, choice, empty, confirmButton, privateToggle, fill, to
 import { watch, add, put, update, remove, removeMany, bumpFreq, setFreqCategory, watchFreq } from '../data.js';
 import { plural } from '../calc.js';
 import { icon } from '../icons.js';
+import { swipe, removeUndo } from '../swipe.js';
 
 export const CATEGORIES = [
   ['ovocie', 'Ovocie a zelenina'],
@@ -91,7 +92,7 @@ export function render(el, ctx) {
       h('span', { class: 'grow' }, i.name),
       i.private && icon('zamok', 18));
     onHold(r, () => editItem(ctx, i));
-    return r;
+    return swipe(r, () => removeUndo('shopping', i.id, `Zmazané: ${i.name}`));
   };
 
   const draw = () => {
@@ -110,7 +111,7 @@ export function render(el, ctx) {
     });
     fill(list,
       todo.length ? h('div', { class: 'aisles' }, ...groups.filter(Boolean)) : empty('Nič netreba kúpiť.'),
-      items.length > 0 && h('p', { class: 'small muted' }, 'Podrž vec, keď ju chceš upraviť alebo zmazať.'),
+      items.length > 0 && h('p', { class: 'small muted' }, 'Podržaním vec upravíš, potiahnutím doľava zmažeš.'),
       done.length > 0 && h('section', { class: 'done-box' },
         h('div', { class: 'row between' }, h('h2', { class: 'group-title' }, `V košíku (${done.length})`),
           h('button', { type: 'button', class: 'btn small', onclick: () => clearBasket(done) }, 'Vyprázdniť')),

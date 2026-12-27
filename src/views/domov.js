@@ -46,7 +46,7 @@ const MONTHS = ['januára', 'februára', 'marca', 'apríla', 'mája', 'júna', '
 const today = (d = new Date()) => `${DAYS[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
 
 /** Farebný blok, ktorý vedie do sekcie. */
-const block = (id, cls, ...body) => h('a', { class: 'block ' + cls, href: `#/${id}`, style: `--k: var(--s-${id})` }, ...body);
+const block = (id, cls, ...body) => h('a', { class: 'block ' + cls, href: `#/${id}` }, ...body);
 const pill = (id, text) => h('a', { class: 'home-pill', href: `#/${id}` }, icon(id, 20), h('span', {}, text));
 const WEEKDAYS = ['v nedeľu', 'v pondelok', 'v utorok', 'v stredu', 'vo štvrtok', 'v piatok', 'v sobotu'];
 

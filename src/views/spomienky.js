@@ -49,7 +49,7 @@ export function render(el, ctx) {
   /** S fotkou: veľká fotka a pod ňou text. Bez fotky: farebný lístok. */
   const card = (m) => {
     const n = (m.thumbs || []).length;
-    return h('button', { class: 'memory' + (n ? '' : ' block'), type: 'button', style: '--k: var(--s-spomienky)', onclick: () => open(m) },
+    return h('button', { class: 'memory' + (n ? '' : ' block'), type: 'button', onclick: () => open(m) },
       n > 0 && h('span', { class: 'memory-thumbs n' + n }, ...m.thumbs.map((t) => h('img', { src: t, alt: '', loading: 'lazy' }))),
       h('span', { class: 'stack-tight' },
         h('span', { class: 'small' }, dayText(m.date)),
@@ -64,7 +64,7 @@ export function render(el, ctx) {
     const years = [...new Set(sorted.map((m) => m.date.slice(0, 4)))];
     fill(list,
       today.length > 0 && h('section', { class: 'stack' }, h('h2', { class: 'group-title' }, 'V tento deň'),
-        ...today.map((m) => h('button', { class: 'block today', type: 'button', style: '--k: var(--s-rande)', onclick: () => open(m) },
+        ...today.map((m) => h('button', { class: 'block today', type: 'button', onclick: () => open(m) },
           h('span', { class: 'strong' }, yearsAgo(m.date)), h('span', { class: 'memory-title' }, m.title)))),
       years.map((y) => h('section', { class: 'stack' }, h('h2', { class: 'home-title' }, y), ...sorted.filter((m) => m.date.startsWith(y)).map(card))));
   };

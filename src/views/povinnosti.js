@@ -5,6 +5,7 @@ import { INTERVALS, choreDone, choreWho } from '../calc.js';
 import { daysUntil, dueTag, SOON_DAYS } from './todo.js';
 import { face, facePicker, hop } from '../faces.js';
 import { monthKey } from './rande.js';
+import { swipe, removeUndo } from '../swipe.js';
 
 /** Označí povinnosť ako hotovú: nový termín, prípadne je na rade ten druhý. */
 export async function markDone(ctx, c) {
@@ -32,13 +33,13 @@ export function render(el, ctx) {
 
   const intervalText = (n) => INTERVALS.find(([d]) => d === n)?.[1] || `Každých ${n} dní`;
 
-  const row = (c) => h('div', { class: 'todo-row' },
+  const row = (c) => swipe(h('div', { class: 'todo-row' },
     h('input', { type: 'checkbox', 'aria-label': `Hotovo: ${c.title}`, onchange: () => { hop(ctx.user.uid, stats); markDone(ctx, c); } }),
     h('button', { class: 'todo-main', type: 'button', onclick: () => edit(ctx, c) },
       h('span', { class: 'todo-title' }, c.title),
       h('span', { class: 'todo-meta' }, c.due && c.due !== isoDate() && dueTag(c.due),
         h('span', {}, `${intervalText(c.every).toLowerCase()}${c.mode === 'rotate' ? ', striedate sa' : ''}`))),
-    face(choreWho(c), 32));
+    face(choreWho(c), 32)), () => removeUndo('chores', c.id, 'Povinnosť zmazaná'));
 
   const draw = () => {
     const shown = chores.filter((c) => filter === 'all' || choreWho(c) === ctx.user.uid || choreWho(c) === 'both')

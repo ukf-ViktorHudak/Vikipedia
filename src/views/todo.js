@@ -5,6 +5,7 @@ import { watch, add, update, remove, removeMany, watchSetting, saveSetting } fro
 import { todoFolder, folderChips, plural } from '../calc.js';
 import { face, facePicker } from '../faces.js';
 import { icon } from '../icons.js';
+import { swipe, removeUndo } from '../swipe.js';
 
 const DAY = 86400000;
 export const SOON_DAYS = 2;
@@ -59,14 +60,14 @@ const folderLabel = (key, name) => (key.startsWith('t:') ? [icon('vylety', 18), 
 /** Jeden riadok úlohy. opts.trips = výlety (na menovku priečinka), opts.showFolder = ukázať menovku. */
 export function todoRow(t, ctx, opts = {}) {
   const folder = opts.showFolder && folderName(todoFolder(t, opts.trips || []), opts.trips || []);
-  return h('div', { class: 'todo-row' + (t.done ? ' done' : '') },
+  return swipe(h('div', { class: 'todo-row' + (t.done ? ' done' : '') },
     h('input', { type: 'checkbox', checked: !!t.done, 'aria-label': `Hotovo: ${t.title}`, onchange: (e) => setDone(t, e.target.checked) }),
     h('button', { class: 'todo-main', type: 'button', onclick: () => opts.onEdit?.(t) },
       h('span', { class: 'todo-title' }, t.title, lockMark(t)),
       h('span', { class: 'todo-meta' },
         t.due && (t.done ? h('span', {}, dueLabel(t.due)) : dueTag(t.due)),
         folder && h('span', {}, folder))),
-    face(t.who || 'both', 32));
+    face(t.who || 'both', 32)), () => removeUndo('todos', t.id, 'Úloha zmazaná'));
 }
 
 /** Zoznam úloh rozdelený na Teraz (zmeškané a najbližšie dni) / Neskôr / Bez termínu + zbaliteľné Hotové. */
