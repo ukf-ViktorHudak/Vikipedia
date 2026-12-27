@@ -171,6 +171,16 @@ export function halfStars(value, onSet, label = 'Hodnotenie') {
   return h('div', { class: 'star-row' }, row, out);
 }
 
+/** Hviezdičky len na pozretie (hodnotenie toho druhého). */
+export function starsView(value, label) {
+  const text = String(value).replace('.', ',');
+  return h('div', { class: 'star-row' },
+    h('div', { class: 'stars view', role: 'img', 'aria-label': `${label}: ${text} z 5` }, ...[1, 2, 3, 4, 5].map((n) => h('span', {
+      class: 'star' + (value >= n ? ' on' : value === n - 0.5 ? ' part' : ''),
+    }, icon('hviezda', 28), h('span', { class: 'star-fill' }, icon('hviezda', 28))))),
+    h('span', { class: 'star-value', 'aria-hidden': 'true' }, text));
+}
+
 /** Výber jednej možnosti ako „čipy“ (zalomia sa na viac riadkov, keď je možností veľa). */
 export function choice(options, value, onChange) {
   const box = h('div', { class: 'chips', role: 'radiogroup' });

@@ -253,6 +253,10 @@ export function totalRuntime(movies) {
   };
 }
 
+/** Pozreté filmy, ktoré daný človek ešte neohodnotil, naposledy pozreté prvé. */
+export const unrated = (movies, uid) => movies.filter((m) => m.status === 'watched' && !m.ratings?.[uid])
+  .sort((a, b) => (b.watchedAt || '').localeCompare(a.watchedAt || ''));
+
 /** 3905 → „3 905 min (65 h 5 min)“ */
 export function minutesText(n) {
   const min = `${n.toLocaleString('sk-SK')} min`;

@@ -6,7 +6,7 @@ import { nextTrip, countdown, choreWho, onThisDay, yearsAgo, balance, money, plu
 import { face, hop } from '../faces.js';
 import { daysUntil, dueTag, setDone, SOON_DAYS } from './todo.js';
 import { markDone } from './povinnosti.js';
-import { whoseTurn } from './filmy.js';
+import { whoseTurn, rateNudge } from './filmy.js';
 import { noteColors, tilt } from './odkazy.js';
 import * as stav from './stav.js';
 import * as rozhovor from './rozhovor.js';
@@ -185,7 +185,7 @@ export function render(el, ctx) {
     }
     flush();
     drawHero();
-    fill(body, ...out,
+    fill(body, rateNudge(ctx, s.movies), ...out,
       !out.length && h('p', { class: 'muted center' }, 'Domov je prázdny. Pridaj si widgety.'),
       h('button', { class: 'btn big', type: 'button', onclick: editHome }, 'Upraviť Domov'));
   };
