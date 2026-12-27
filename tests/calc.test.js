@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addDays, choreDone, choreWho, money, parseMoney, owedFor, balance, monthlyTotals,
-  tripState, countdown, nextTrip, onThisDay, yearsAgo, fitSize, todoFolder, folderChips, sortMovies, moveMovie, totalRuntime, minutesText, releaseOrder,
+  tripState, countdown, nextTrip, onThisDay, yearsAgo, fitSize, todoFolder, folderChips, sortMovies, moveMovie, totalRuntime, minutesText, releaseOrder, unrated,
 } from '../src/calc.js';
 
 const D = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 15); };
@@ -158,4 +158,15 @@ test('filmy: zoradenie podľa vydania, bez roku na koniec, nový film stále nav
   const after = l.map((m) => ({ ...m, order: o.get(m.id) }));
   assert.equal(ids(after), 'edbac');
   assert.equal(ids([...after, film('n', 500)]), 'nedbac');
+});
+
+test('filmy bez môjho hodnotenia: len pozreté, najnovšie prvé', () => {
+  const list = [
+    { id: 'chceme', status: 'want' },
+    { id: 'bezo mna', status: 'watched', watchedAt: '2026-12-20', ratings: { vika: 4.5 } },
+    { id: 'hotovy', status: 'watched', watchedAt: '2026-12-22', ratings: { vika: 4, viktor: 0.5 } },
+    { id: 'nikto', status: 'watched', watchedAt: '2026-12-24' },
+  ];
+  assert.deepEqual(unrated(list, 'viktor').map((m) => m.id), ['nikto', 'bezo mna']);
+  assert.deepEqual(unrated(list, 'vika').map((m) => m.id), ['nikto']);
 });

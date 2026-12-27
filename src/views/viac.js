@@ -2,7 +2,7 @@
 import { h, header, fill, isoDate } from '../ui.js';
 import { icon } from '../icons.js';
 import { watch, watchSetting, watchStatuses } from '../data.js';
-import { nextTrip, countdown, choreWho, balance, money, plural } from '../calc.js';
+import { nextTrip, countdown, choreWho, balance, money, plural, unrated } from '../calc.js';
 import { whoseTurn } from './filmy.js';
 import { countByMonth, monthKey } from './rande.js';
 import { hasAgreement } from './rozhovor.js';
@@ -22,6 +22,8 @@ function line(id, s, ctx) {
   const partner = ctx.partner?.name || 'Partner';
   switch (id) {
     case 'filmy': {
+      const n = unrated(s.movies, uid).length;
+      if (n) return `Ohodnoť ${count(n, ['titul', 'tituly', 'titulov'])}`;
       const turn = whoseTurn(s.movies, [ctx.me, ctx.partner].filter(Boolean));
       return turn ? `Vyberá ${ctx.name(turn)}` : `${s.movies.filter((m) => m.status !== 'watched').length} na zozname`;
     }

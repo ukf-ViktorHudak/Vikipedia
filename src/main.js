@@ -8,6 +8,7 @@ import { setFaces, shapeOf, shapeFace, face } from './faces.js';
 import { quickAdd, isQuick } from './pridat.js';
 import { applyTheme, getTheme, setTheme, paintBar } from './theme.js';
 import { pushState, enablePush, disablePush, refreshPush } from './push.js';
+import { unrated } from './calc.js';
 import * as odkazy from './views/odkazy.js';
 import * as nakup from './views/nakup.js';
 import * as todo from './views/todo.js';
@@ -50,7 +51,7 @@ let unsubUsers = null;
 let unsubShared = [];
 
 // Priečinky a výlety pre formulár novej úlohy (veľké plus funguje v každej sekcii).
-const shared = { todos: [], trips: [], folders: [] };
+const shared = { todos: [], trips: [], folders: [], movies: [] };
 ctx.todoOpts = () => ({ folders: todo.ownFolders(shared.folders, shared.todos), trips: shared.trips });
 
 function watchShared() {
@@ -58,6 +59,7 @@ function watchShared() {
     watchStatuses((statuses) => setFaces({ statuses })),
     watchSetting('faces', (v) => setFaces({ square: v.square || null })),
     watch('todos', (v) => { shared.todos = v; }),
+    watch('movies', (v) => { shared.movies = v; drawBadge(); }),
     watch('trips', (v) => { shared.trips = v; }),
     watchSetting('todoFolders', (v) => { shared.folders = v.names || []; }),
   ];
@@ -102,6 +104,16 @@ function myTabs() {
 }
 const inNav = (id) => id === 'domov' || myTabs().includes(id);
 
+/** Číslo pri Filmoch: koľko pozretých filmov čaká na moje hodnotenie. Keď Filmy nie sú v lište, svieti pri „Viac“. */
+function drawBadge() {
+  document.querySelectorAll('.nav-badge').forEach((b) => b.remove());
+  const n = unrated(shared.movies, ctx.user.uid).length;
+  if (!n) return;
+  const tab = inNav('filmy') ? 'filmy' : 'viac';
+  document.querySelectorAll(`.tabbar a[data-id="${tab}"] .tab-ico, .side a[data-id="filmy"]`).forEach((el) => el.append(
+    h('span', { class: 'nav-badge', role: 'img', 'aria-label': `Čaká na tvoje hodnotenie: ${n}` }, n > 9 ? '9+' : String(n))));
+}
+
 /** Veľké plus: v sekciách s vlastným formulárom otvorí ten, inde rýchle pridanie. */
 function onPlus() {
   const id = location.hash.replace(/^#\//, '') || 'domov';
@@ -129,6 +141,7 @@ function shell() {
       h('p', {}, 'Appka'), link('nastavenia', 'Nastavenia')));
   root.replaceChildren(h('div', { class: 'shell' }, side, content, h('div', { class: 'tabbar' }, nav,
     h('button', { type: 'button', class: 'plus', 'aria-label': 'Pridať', onclick: onPlus }, icon('plus', 30)))));
+  drawBadge();
 }
 
 function route() {

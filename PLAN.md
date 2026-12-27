@@ -172,11 +172,18 @@ Plán schválený 14. 12. 2026.
 - [x] Zmazanie priečinka nechá filmy v zozname. Názvy sú v `settings/movieFolders`, film má pole `folder`
 - [x] Skúška na iPhone po nasadení
 
-## Filmy: polovičné hviezdičky – NAPROGRAMOVANÉ (po zlúčení sa nasadí)
+## Filmy: polovičné hviezdičky – HOTOVÉ (PR #21, nasadené 26. 12. 2026)
 - [x] Hodnotenie po pol bode (0,5 až 5): ľavá polovica hviezdičky = pol, pravá = celá; dá sa aj potiahnuť prstom
 - [x] Vedľa hviezdičiek sa ukazuje číslo (napr. 3,5); platí v okne „Pozreli sme“ aj pri úprave vo „Videli sme“
 - [x] Staré hodnotenia ostávajú, pravidlá Firestore netreba meniť; srdiečka pri rande ostali celé
 - [ ] Skúška na iPhone po nasadení
+
+## Filmy: každý hodnotí sám za seba – NAPROGRAMOVANÉ (po zlúčení sa nasadí)
+- [x] V oknách „Pozreli sme“ aj pri pozretom filme nastavím len svoje hviezdičky, hodnotenie druhého iba vidím
+- [x] Kým pozretému filmu chýba moje hodnotenie, svieti mi oranžový pruh na Domove a vo Filmoch, číslo v menu (pri Filmoch alebo „Viac“) a štítok „Ohodnoť“ pri filme
+- [x] Ťuknutie na pruh otvorí všetky neohodnotené filmy naraz; po ohodnotení upozornenie zmizne
+- [x] Staré hodnotenia ostávajú, pravidlá Firestore netreba meniť (obmedzenie je v appke, nie v pravidlách)
+- [ ] Skúška na oboch iPhonoch po nasadení
 
 ## Easter egg: ako dlho sme spolu 💙 – HOTOVÉ (PR #7)
 Návrh schválený 14. 12. 2026.

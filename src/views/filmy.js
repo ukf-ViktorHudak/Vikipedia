@@ -1,7 +1,7 @@
 // Filmy – čo chceme vidieť, čo sme videli, kto je na rade a randomizer.
-import { h, fill, header, sheet, segmented, confirmButton, privateToggle, lockMark, empty, toast, isoDate, halfStars } from '../ui.js';
+import { h, fill, header, sheet, segmented, confirmButton, privateToggle, lockMark, empty, toast, isoDate, halfStars, starsView } from '../ui.js';
 import { watch, watchSetting, add, update, updateMany, remove } from '../data.js';
-import { sortMovies, moveMovie, totalRuntime, minutesText, movieOrder, releaseOrder, plural } from '../calc.js';
+import { sortMovies, moveMovie, totalRuntime, minutesText, movieOrder, releaseOrder, plural, unrated } from '../calc.js';
 import { sortable } from '../drag.js';
 import { search, details, poster, discover, releaseDate } from '../tmdb.js';
 import { GENRES, RATINGS, YEARS, keyOf } from '../discover.js';
@@ -148,6 +148,7 @@ export function render(el, ctx) {
       const heads = !folder && groups.some(([n]) => n);
       const movable = !watched && groups.some(([, l]) => l.length > 1);
       fill(body,
+        rateNudge(ctx, movies),
         list.length > 0 && totalLine(watched ? 'Zabralo nám to' : 'Spolu', list, movable && 'Poradie zmeníš tak, že film podržíš a potiahneš.'),
         (movable || folder) && h('div', { class: 'film-tools' },
           movable && h('button', { type: 'button', class: 'btn small', onclick: (e) => sortByRelease(e.currentTarget) }, 'Zoradiť podľa vydania'),
@@ -226,6 +227,28 @@ function totalLine(label, movies, hint) {
     hint && h('p', { class: 'muted small' }, hint));
 }
 
+/** Uloží moje hodnotenie. Mení len moje políčko, hodnotenie druhého ostáva. */
+const rate = (ctx, m, n) => update('movies', m.id, { [`ratings.${ctx.user.uid}`]: n })
+  .catch((e) => { console.error('[movies]', e); toast('Hodnotenie sa nepodarilo uložiť'); });
+
+/** Upozornenie, že pozretým filmom chýba moje hodnotenie. Keď nič nechýba, vráti null. */
+export function rateNudge(ctx, movies) {
+  const list = unrated(movies, ctx.user.uid);
+  if (!list.length) return null;
+  const n = list.length;
+  return h('button', { type: 'button', class: 'home-pill rate-nudge', onclick: () => rateSheet(ctx, list) },
+    icon('hviezda', 22),
+    h('span', {}, n === 1 ? `Ohodnoť: ${list[0].title}` : `Na tvoje hodnotenie ${plural(n, ['čaká', 'čakajú', 'čaká'])} ${n} ${plural(n, ['titul', 'tituly', 'titulov'])}`));
+}
+
+function rateSheet(ctx, list) {
+  const close = sheet('Tvoje hodnotenie', h('div', { class: 'stack' },
+    ...list.map((m) => h('div', { class: 'rate-row' },
+      h('span', { class: 'mini-poster' }, posterEl(m, 'w92')),
+      h('div', {}, h('strong', {}, m.title), halfStars(0, (n) => rate(ctx, m, n), `Tvoje hodnotenie: ${m.title}`)))),
+    h('button', { type: 'button', class: 'btn primary big', onclick: () => close() }, 'Hotovo')));
+}
+
 /** Pozretý film: malý plagát, spoločné hodnotenie a kto ho vybral. */
 function seenRow(ctx, m, all, fo) {
   const ratings = Object.values(m.ratings || {}).filter(Boolean);
@@ -236,6 +259,7 @@ function seenRow(ctx, m, all, fo) {
       h('span', { class: 'todo-title' }, m.title, lockMark(m)),
       h('span', { class: 'todo-meta' },
         avg ? h('span', { class: 'with-ico score-star' }, icon('hviezda', 16), avg) : h('span', {}, 'bez hodnotenia'),
+        !m.ratings?.[ctx.user.uid] && h('span', { class: 'late' }, 'Ohodnoť'),
         m.watchedAt && h('span', {}, dayText(m.watchedAt)))),
     face(m.pickedBy || 'both', 32));
 }
@@ -353,8 +377,10 @@ function detailSheet(ctx, m, all, fo) {
         watched && h('span', { class: 'with-ico' }, face(m.pickedBy || 'both', 28), `Výber: ${ctx.name(m.pickedBy)}`),
         watched && m.watchedAt && h('span', { class: 'muted' }, dayText(m.watchedAt)))),
     watched ? h('div', { class: 'stack' },
-      ...[ctx.me, ctx.partner].filter(Boolean).map((p) => h('div', { class: 'field' }, h('span', { class: 'small muted' }, `Hodnotenie: ${p.name}`),
-        halfStars(m.ratings?.[p.id] || 0, (n) => update('movies', m.id, { [`ratings.${p.id}`]: n }), `Hodnotenie: ${p.name}`))),
+      h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Tvoje hodnotenie'),
+        halfStars(m.ratings?.[ctx.user.uid] || 0, (n) => rate(ctx, m, n), 'Tvoje hodnotenie')),
+      ctx.partner && !m.private && h('div', { class: 'field' }, h('span', { class: 'small muted' }, `Hodnotenie: ${ctx.partner.name}`),
+        m.ratings?.[ctx.partner.id] ? starsView(m.ratings[ctx.partner.id], `Hodnotenie: ${ctx.partner.name}`) : h('span', {}, 'Zatiaľ bez hodnotenia')),
       h('button', { class: 'btn', onclick: () => { close(); update('movies', m.id, { status: 'want', pickedBy: null, watchedAt: null }); } }, 'Vrátiť do „Chceme“'))
       : h('form', {
         class: 'stack',
@@ -372,20 +398,21 @@ function detailSheet(ctx, m, all, fo) {
 function watchedSheet(ctx, m, all) {
   const people = [ctx.me, ctx.partner].filter(Boolean);
   let pickedBy = whoseTurn(all, people) || ctx.user.uid;
-  const ratings = {};
+  let mine = m.ratings?.[ctx.user.uid] || 0;
   const today = isoDate();
   const close = sheet('Pozreli sme', h('form', {
     class: 'stack',
     onsubmit: async (e) => {
       e.preventDefault();
       close();
-      await update('movies', m.id, { status: 'watched', pickedBy, watchedAt: today, ratings: { ...(m.ratings || {}), ...ratings } });
+      await update('movies', m.id, { status: 'watched', pickedBy, watchedAt: today, ...(mine ? { [`ratings.${ctx.user.uid}`]: mine } : {}) });
       toast('Uložené do „Videli sme“');
     },
   },
   h('strong', {}, m.title),
   h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Kto vyberal'), facePicker(people.map((p) => [p.id, p.name]), pickedBy, (v) => { pickedBy = v; })),
-  ...people.map((p) => h('div', { class: 'field' }, h('span', { class: 'small muted' }, `Hodnotenie: ${p.name}`), halfStars(0, (n) => { ratings[p.id] = n; }, `Hodnotenie: ${p.name}`))),
+  h('div', { class: 'field' }, h('span', { class: 'small muted' }, 'Tvoje hodnotenie'), halfStars(mine, (n) => { mine = n; }, 'Tvoje hodnotenie'),
+    ctx.partner && !m.private && !m.ratings?.[ctx.partner.id] && h('span', { class: 'small muted' }, `${ctx.partner.name} uvidí vo svojej appke upozornenie, že má film ohodnotiť.`)),
   h('button', { class: 'btn primary big' }, 'Uložiť')));
 }
 
